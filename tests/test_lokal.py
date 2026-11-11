@@ -1,0 +1,527 @@
+"""Das Paket lokal/ ohne Home Assistant: Datei zum Auftrag finden, Zip über Bereichs-Abrufe lesen, Body bauen."""
+
+import base64
+import ftplib
+import io
+import json
+from pathlib import Path
+import random
+import subprocess
+import sys
+import time
+import zipfile
+
+import pytest
+
+from custom_components.spooly.lokal import bambu_datei
+from custom_components.spooly.lokal.bambu_datei import (
+    FOUND,
+    NOT_FOUND,
+    UNCLEAR,
+    UNREACHABLE,
+    candidate_names,
+    plan_fits,
+    read_printer,
+    title_from_head,
+)
+from custom_components.spooly.lokal.ftps import BambuFtps
+
+FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "lan_bambu_datei.json").read_text())
+SLICE = FIXTURE["slice_info"]
+KB = 1024
+TITLE = "Quick AMS Color Test Print (multicolor 2 - 3 - 4)"
+
+
+def noise(n: int, seed: int) -> bytes:
+    return random.Random(seed).randbytes(n)
+
+
+def noise_text(n: int, seed: int) -> bytes:
+    return base64.b64encode(noise(n, seed))[:n]
+
+
+def make_3mf(entries: dict[str, bytes], stored: tuple[str, ...] = ()) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, data in entries.items():
+            zf.writestr(name, data, compress_type=zipfile.ZIP_STORED if name in stored else zipfile.ZIP_DEFLATED)
+    return buf.getvalue()
+
+
+def with_title(title: str | None, slice_info: str = SLICE, fill: int = 0) -> bytes:
+    esc = (title or "").replace("&", "&amp;").replace('"', "&quot;")
+    meta = f'<metadata name="Title">{esc}</metadata>' if title else ""
+    head = f'<model><metadata name="Application">BambuStudio</metadata>{meta}<resources>'
+    model = head.encode() + noise_text(fill, 3) + b"</resources></model>"
+    return make_3mf({"3D/3dmodel.model": model, "Metadata/slice_info.config": slice_info.encode()})
+
+
+class FakeFtp:
+    """Ein Drucker im Speicher. Zählt die Bereichs-Abrufe, damit man sieht, dass nie die ganze Datei kommt."""
+
+    def __init__(self, files: dict[str, bytes], mtimes: dict[str, str] | None = None) -> None:
+        self.files = files
+        self.mtimes = mtimes or {}
+        self.broken = False
+        self.closed = False
+        self.ranges: list[tuple[str, int, int]] = []
+        self.mdtm_calls: list[str] = []
+        self.fail_reads = False
+
+    @property
+    def sent(self) -> int:
+        return sum(length for _, _, length in self.ranges)
+
+    def names(self, folder: str) -> list[str]:
+        prefix = "" if folder == "/" else folder
+        return [p.rsplit("/", 1)[1] for p in self.files if p.rsplit("/", 1)[0] == prefix]
+
+    def size(self, path: str) -> int:
+        return len(self.files[path])
+
+    def mdtm(self, path: str) -> str | None:
+        self.mdtm_calls.append(path)
+        return self.mtimes.get(path)
+
+    def read_range(self, path: str, offset: int, length: int) -> bytes:
+        if self.fail_reads:
+            self.broken = True
+            raise OSError("timed out")
+        data = self.files[path][offset : offset + length]
+        self.ranges.append((path, offset, len(data)))
+        return data
+
+    def close_quietly(self) -> None:
+        self.closed = True
+
+
+def job(job_id: str = "j1", **over):
+    return {
+        "id": job_id,
+        "serial": "S1",
+        "print_name": "Benchy",
+        "gcode_file": None,
+        "subtask_name": "Benchy",
+        "platte": 1,
+        "mapping": None,
+        "printed_at": "2026-11-11T18:00:00+00:00",
+    } | over
+
+
+def run(files: dict[str, bytes], jobs: list[dict], **ftp_args):
+    ftp = FakeFtp(files, **ftp_args)
+    results = read_printer("10.0.0.5", "geheim", jobs, time.monotonic() + 60, connect=lambda ip, code: ftp)
+    return results, ftp
+
+
+@pytest.fixture(autouse=True)
+def clear_titles():
+    bambu_datei._titles.clear()
+
+
+def one_file(entries: dict[str, bytes], stored: tuple[str, ...] = (), **job_over):
+    results, ftp = run({"/Datei.gcode.3mf": make_3mf(entries, stored)}, [job(subtask_name="Datei", **job_over)])
+    return results["j1"], ftp
+
+
+# ── Dateisuche über den Namen ──
+def test_candidate_names() -> None:
+    assert sorted(candidate_names(job(gcode_file="/data/Metadata/Plate_1.gcode"))) == ["benchy.3mf", "benchy.gcode.3mf"]
+    assert list(candidate_names(job(gcode_file="cache/Foo.gcode.3mf", subtask_name=None))) == ["foo.gcode.3mf"]
+    # vom Display gestartet ist der Name schon der Dateiname
+    assert list(candidate_names(job(gcode_file=None, subtask_name="Heckrahmen.gcode.3mf"))) == ["heckrahmen.gcode.3mf"]
+    assert list(candidate_names(job(gcode_file=None, subtask_name="Kayak.3mf"))) == ["kayak.3mf"]
+
+
+@pytest.mark.parametrize(
+    ("name", "file"),
+    [
+        ("Outerdiameter Gauge", "Outerdiameter_Gauge.gcode.3mf"),
+        ("Ikea 365+ Plastic Lid Hanger / Organizer", "Ikea_365+_Plastic_Lid_Hanger_Organizer.gcode.3mf"),
+    ],
+)
+def test_name_as_printer_stores_it(name: str, file: str) -> None:
+    results, _ = run({f"/{file}": with_title(None)}, [job(subtask_name=name)])
+    assert results["j1"].kind == FOUND
+    assert results["j1"].body["dateiname"] == file
+
+
+def test_twin_in_root_and_cache_with_same_slice_info() -> None:
+    twin = with_title(None)
+    results, _ = run({"/Zwilling.3mf": twin, "/cache/Zwilling.3mf": twin}, [job(subtask_name="Zwilling")])
+    assert results["j1"].kind == FOUND
+
+
+def test_twin_with_different_slice_info_is_unclear() -> None:
+    files = {"/Anders.3mf": with_title(None), "/cache/Anders.3mf": with_title(None, SLICE + "<!-- anders -->")}
+    results, _ = run(files, [job(subtask_name="Anders")])
+    assert results["j1"].kind == UNCLEAR
+
+
+def test_too_many_hits_are_unclear() -> None:
+    same = with_title(None)
+    files = {f"/{n}.3mf": same for n in ("Zwilling", "ZWILLING", "Zwil_ling")} | {"/cache/Zwilling.3mf": same}
+    results, _ = run(files, [job(subtask_name="Zwilling")])
+    assert results["j1"].kind == UNCLEAR
+
+
+def test_no_file_is_not_found() -> None:
+    results, _ = run({"/Benchy.gcode.3mf": with_title(None)}, [job(subtask_name="Unbekannt")])
+    assert results["j1"].kind == NOT_FOUND
+
+
+def test_file_without_slice_info_is_unclear() -> None:
+    result, _ = one_file({"3D/3dmodel.model": b"<model/>"})
+    assert result.kind == UNCLEAR
+
+
+def test_broken_zip_is_unclear() -> None:
+    results, _ = run({"/Datei.gcode.3mf": b"das ist kein zip" * 100}, [job(subtask_name="Datei")])
+    assert results["j1"].kind == UNCLEAR
+
+
+# ── Titel-Suche ──
+def test_finds_file_by_title_and_reads_little() -> None:
+    files = {
+        "/Mini_Color_Test.gcode.3mf": with_title(TITLE),
+        "/Benchy.gcode.3mf": with_title("3DBenchy"),
+        "/cache/Anderes.3mf": with_title(None),
+    }
+    results, ftp = run(files, [job(subtask_name=TITLE, gcode_file="/data/Metadata/plate_1.gcode")])
+    assert results["j1"].kind == FOUND
+    assert results["j1"].body["dateiname"] == "Mini_Color_Test.gcode.3mf"
+    assert ftp.sent < len(files) * 5 * KB + 8 * KB
+
+
+def test_title_with_entities() -> None:
+    results, _ = run({"/Kiste.gcode.3mf": with_title('Tom & Jerry "Box"')}, [job(subtask_name='Tom & Jerry "Box"')])
+    assert results["j1"].body["dateiname"] == "Kiste.gcode.3mf"
+
+
+def test_title_from_head() -> None:
+    head = '<model><metadata name="Title">A &amp; B &quot;c&quot; &#228; &#x41; &nbsp;</metadata></model>'
+    assert title_from_head(head) == 'A & B "c" ä A &nbsp;'
+    assert title_from_head("<metadata name='Title'>x</metadata>") == "x"
+    assert title_from_head('<metadata name="Title">  </metadata>') is None
+    assert title_from_head("<model/>") is None
+    # eine Zahl mit tausenden Ziffern bleibt einfach stehen
+    riesig = "&#" + "9" * 5000 + ";"
+    assert title_from_head(f'<metadata name="Title">x {riesig}</metadata>') == f"x {riesig}"
+
+
+def test_same_title_different_slice_info_is_unclear() -> None:
+    files = {"/Mini.gcode.3mf": with_title(TITLE), "/cache/Kopie.gcode.3mf": with_title(TITLE, SLICE + "<!-- anders -->")}
+    results, _ = run(files, [job(subtask_name=TITLE)])
+    assert results["j1"].kind == UNCLEAR
+
+
+def test_same_title_same_slice_info_in_root_and_cache() -> None:
+    files = {"/Mini.gcode.3mf": with_title(TITLE), "/cache/Mini.gcode.3mf": with_title(TITLE)}
+    results, _ = run(files, [job(subtask_name=TITLE)])
+    assert results["j1"].kind == FOUND
+
+
+def test_title_hit_must_fit_the_plan() -> None:
+    files = {"/Mini.gcode.3mf": with_title(TITLE)}
+    # die Datei hat zwei Filamente mit Gramm
+    assert run(files, [job(subtask_name=TITLE, mapping=[0, 1, 2])])[0]["j1"].kind == UNCLEAR
+    assert run(files, [job(subtask_name=TITLE, mapping=[0, 1, -1, 65535])])[0]["j1"].kind == FOUND
+    # bei einem Treffer über den Namen zählt der Plan nicht
+    assert run({"/Benchy.3mf": with_title(None)}, [job(mapping=[0, 1, 2])])[0]["j1"].kind == FOUND
+
+
+def test_plan_fits() -> None:
+    assert plan_fits(SLICE, 1, None)
+    assert plan_fits(SLICE, 1, [-1, 255 + 1])
+    assert not plan_fits(SLICE, 1, [0])
+    assert plan_fits(SLICE, 2, [0, 1])  # eine einzige Platte gilt für jede Nummer
+    two = "<plate><metadata key=\"index\" value=\"1\"/></plate><plate><metadata key=\"index\" value=\"2\"/><filament used_g=\"3.0\"/></plate>"
+    assert plan_fits(two, 2, [4])
+    assert not plan_fits(two, 3, [4])
+    # kaputte Datei ohne Endmarken: schnell fertig statt minutenlang zu suchen
+    start = time.monotonic()
+    assert not plan_fits("<plate><filament " * 60000, 1, [0])
+    assert time.monotonic() - start < 2
+
+
+def test_only_the_ten_newest_files_are_checked() -> None:
+    names = [f"/Datei{i:02d}.gcode.3mf" for i in range(12)]
+    mtimes = {n: f"2026-10-01T00:{i:02d}:00+00:00" for i, n in enumerate(names)}
+    # Datei00 ist die älteste und fällt aus den zehn heraus
+    files = {n: with_title(TITLE if i == 0 else f"Modell {i}") for i, n in enumerate(names)}
+    results, ftp = run(files, [job(subtask_name=TITLE)], mtimes=mtimes)
+    assert results["j1"].kind == NOT_FOUND
+    assert len(ftp.mdtm_calls) == 12
+    bambu_datei._titles.clear()
+    files = {n: with_title(TITLE if i == 11 else f"Modell {i}") for i, n in enumerate(names)}
+    results, _ = run(files, [job(subtask_name=TITLE)], mtimes=mtimes)
+    assert results["j1"].body["dateiname"] == "Datei11.gcode.3mf"
+
+
+def test_name_hit_wins_over_title() -> None:
+    files = {"/Mini.gcode.3mf": with_title("Etwas anderes"), "/Anders.gcode.3mf": with_title("Mini")}
+    results, ftp = run(files, [job(subtask_name="Mini")])
+    assert results["j1"].body["dateiname"] == "Mini.gcode.3mf"
+    assert ftp.mdtm_calls == ["/Mini.gcode.3mf"]
+
+
+def test_title_is_read_once_per_file() -> None:
+    files = {"/Mini.gcode.3mf": with_title(TITLE)}
+    _, one = run(files, [job("c1", subtask_name="Gibt es nicht")])
+    bambu_datei._titles.clear()
+    results, two = run(files, [job("c1", subtask_name="Gibt es nicht"), job("c2", subtask_name="Auch nicht")])
+    assert {r.kind for r in results.values()} == {NOT_FOUND}
+    assert len(two.ranges) == len(one.ranges)
+
+
+def test_printer_without_mdtm_uses_list_order() -> None:
+    files = {"/A.gcode.3mf": with_title("Nicht das"), "/Mini.gcode.3mf": with_title(TITLE)}
+    results, _ = run(files, [job(subtask_name=TITLE)])
+    assert results["j1"].body["dateiname"] == "Mini.gcode.3mf"
+    assert results["j1"].body["datei_zeit"] is None
+
+
+def test_no_subtask_name_means_no_title_search() -> None:
+    results, ftp = run({"/Mini.gcode.3mf": with_title(TITLE)}, [job(subtask_name=None)])
+    assert results["j1"].kind == NOT_FOUND
+    assert ftp.mdtm_calls == []
+
+
+# ── Zip über Bereichs-Abrufe ──
+def test_big_file_is_never_read_whole() -> None:
+    big = make_3mf(
+        {
+            "3D/3dmodel.model": b"<model>" + noise_text(16 * 1024 * KB, 1) + b"</model>",
+            "Metadata/slice_info.config": SLICE.encode(),
+            "Metadata/plate_1.png": noise(200 * KB, 2),
+            "Metadata/project_settings.config": noise_text(100 * KB, 4),
+        },
+        stored=("3D/3dmodel.model",),
+    )
+    assert len(big) > 16 * 1024 * KB
+    results, ftp = run({"/Datei.gcode.3mf": big}, [job(subtask_name="Datei")])
+    body = results["j1"].body
+    assert results["j1"].kind == FOUND and body["bild"] and body["projekt_einstellungen"] and body["modell_kopf"]
+    assert ftp.sent < len(big) // 10
+    assert max(length for _, _, length in ftp.ranges) <= 300 * KB
+
+
+def test_full_body_with_image_model_and_settings() -> None:
+    png = noise(50 * KB, 1)
+    result, _ = one_file(
+        {
+            "Metadata/slice_info.config": SLICE.encode(),
+            "Metadata/plate_1.png": png,
+            "Metadata/plate_1_small.png": noise(10 * KB, 2),
+            "3D/3dmodel.model": noise_text(400 * KB, 3),
+            "Metadata/project_settings.config": noise_text(20 * KB, 4),
+        }
+    )
+    body = result.body
+    assert body["bild"] == "data:image/png;base64," + base64.b64encode(png).decode()
+    assert len(body["modell_kopf"]) == 256 * KB - 16
+    assert len(body["projekt_einstellungen"]) == 20 * KB
+
+
+def test_missing_parts_leave_only_the_required_fields() -> None:
+    result, _ = one_file({"Metadata/slice_info.config": SLICE.encode()})
+    assert set(result.body) == {"dateiname", "platte", "slice_info", "datei_zeit"}
+
+
+def test_image_of_other_plate_is_not_used() -> None:
+    result, _ = one_file({"Metadata/slice_info.config": SLICE.encode(), "Metadata/plate_2.png": noise(KB, 1)}, platte=None)
+    assert "bild" not in result.body and result.body["platte"] is None
+
+
+def test_big_image_gives_way_to_the_small_one() -> None:
+    small = noise(10 * KB, 2)
+    result, _ = one_file(
+        {"Metadata/slice_info.config": SLICE.encode(), "Metadata/plate_1.png": noise(700 * KB, 1), "Metadata/plate_1_small.png": small}
+    )
+    assert result.body["bild"].endswith(base64.b64encode(small).decode())
+
+
+def test_both_images_too_big_means_no_image() -> None:
+    result, _ = one_file(
+        {
+            "Metadata/slice_info.config": SLICE.encode(),
+            "Metadata/plate_1.png": noise(700 * KB, 1),
+            "Metadata/plate_1_small.png": noise(650 * KB, 2),
+            "Metadata/project_settings.config": noise_text(5 * KB, 4),
+        }
+    )
+    assert "bild" not in result.body and "projekt_einstellungen" in result.body
+
+
+def test_too_big_body_drops_big_image_first() -> None:
+    small = noise(100 * KB, 2)
+    result, _ = one_file(
+        {
+            "Metadata/slice_info.config": SLICE.encode() + noise_text(700_000, 9),
+            "Metadata/plate_1.png": noise(590 * KB, 1),
+            "Metadata/plate_1_small.png": small,
+            "Metadata/project_settings.config": noise_text(300_000, 4),
+            "3D/3dmodel.model": noise_text(300 * KB, 5),
+        }
+    )
+    body = result.body
+    assert body["bild"].endswith(base64.b64encode(small).decode())
+    assert "projekt_einstellungen" in body and "modell_kopf" in body
+
+
+def test_too_big_body_drops_small_image_too() -> None:
+    result, _ = one_file(
+        {
+            "Metadata/slice_info.config": SLICE.encode() + noise_text(1_040_000, 9),
+            "Metadata/plate_1.png": noise(590 * KB, 1),
+            "Metadata/plate_1_small.png": noise(590 * KB, 2),
+            "Metadata/project_settings.config": noise_text(100_000, 4),
+            "3D/3dmodel.model": noise_text(100_000, 5),
+        }
+    )
+    assert "bild" not in result.body
+    assert "projekt_einstellungen" in result.body and "modell_kopf" in result.body
+
+
+def test_too_big_body_then_drops_settings_then_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    entries = {
+        "Metadata/slice_info.config": SLICE.encode(),
+        "Metadata/project_settings.config": noise_text(100_000, 4),
+        "3D/3dmodel.model": noise_text(100_000, 5),
+    }
+    monkeypatch.setattr(bambu_datei, "BODY_MAX", 150_000)
+    body = one_file(entries)[0].body
+    assert "projekt_einstellungen" not in body and "modell_kopf" in body
+    monkeypatch.setattr(bambu_datei, "BODY_MAX", 5_000)
+    body = one_file(entries)[0].body
+    assert set(body) == {"dateiname", "platte", "slice_info", "datei_zeit"}
+
+
+def test_body_matches_server_fixture() -> None:
+    entries = {"Metadata/slice_info.config": SLICE.encode()}
+    files = {"/Halter_plate_1.gcode.3mf": make_3mf(entries)}
+    mtimes = {"/Halter_plate_1.gcode.3mf": "2026-11-11T18:30:00+00:00"}
+    results, _ = run(files, [job(gcode_file="/data/Halter_plate_1.gcode.3mf", subtask_name="Halter", platte=1)], mtimes=mtimes)
+    assert results["j1"].body == FIXTURE
+
+
+# ── Fehler am Drucker ──
+def test_printer_not_reachable() -> None:
+    def refuse(ip: str, code: str):
+        raise OSError("timed out")
+
+    jobs = [job("a"), job("b")]
+    results = read_printer("10.0.0.5", "geheim", jobs, time.monotonic() + 60, connect=refuse)
+    assert {k: r.kind for k, r in results.items()} == {"a": UNREACHABLE, "b": UNREACHABLE}
+
+
+def test_login_refused_is_unreachable() -> None:
+    def refuse(ip: str, code: str):
+        raise ftplib.error_perm("530 Login incorrect")
+
+    results = read_printer("10.0.0.5", "geheim", [job()], time.monotonic() + 60, connect=refuse)
+    assert results["j1"].kind == UNREACHABLE
+
+
+def test_read_error_is_unreachable_and_next_job_gets_new_session() -> None:
+    sessions = [FakeFtp({"/Benchy.3mf": with_title(None), "/Foo.3mf": with_title(None)}) for _ in range(2)]
+    sessions[0].fail_reads = True
+    results = read_printer(
+        "10.0.0.5", "geheim", [job("a"), job("b", subtask_name="Foo")], time.monotonic() + 60, connect=lambda ip, code: sessions.pop(0)
+    )
+    assert (results["a"].kind, results["b"].kind) == (UNREACHABLE, FOUND)
+
+
+def test_list_that_breaks_the_session_is_read_on_a_new_one() -> None:
+    files = {"/Benchy.3mf": with_title(None)}
+    first, second = FakeFtp(files), FakeFtp(files)
+
+    def names(folder: str) -> list[str]:
+        first.broken = True  # die Abschlussantwort der Liste fehlt
+        return FakeFtp.names(first, folder)
+
+    first.names = names
+    sessions = [first, second]
+    results = read_printer("10.0.0.5", "geheim", [job()], time.monotonic() + 60, connect=lambda ip, code: sessions.pop(0))
+    assert results["j1"].kind == FOUND
+    assert first.closed and first.ranges == []
+    assert second.ranges
+
+
+def test_no_new_job_after_the_deadline() -> None:
+    ftp = FakeFtp({"/Benchy.3mf": with_title(None)})
+    results = read_printer("10.0.0.5", "geheim", [job()], time.monotonic() - 1, connect=lambda ip, code: ftp)
+    assert results == {}
+    assert ftp.ranges == []
+
+
+# ── BambuFtps ohne Drucker: nur die Entscheidungen ──
+def test_falls_back_to_whole_download_when_printer_refuses_ranges() -> None:
+    ftp = BambuFtps(timeout=1)
+    calls = []
+
+    def refuse(path, offset, length):
+        calls.append(path)
+        raise ftplib.error_perm("502 REST not implemented")
+
+    ftp._range = refuse
+    ftp._download = lambda path: b"0123456789"
+    assert ftp.read_range("/a.3mf", 2, 3) == b"234"
+    assert ftp.read_range("/a.3mf", 5, 9) == b"56789"
+    assert calls == ["/a.3mf"]
+
+
+def test_other_ftp_errors_are_not_a_missing_range_support() -> None:
+    ftp = BambuFtps(timeout=1)
+
+    def gone(path, offset, length):
+        raise ftplib.error_perm("550 no such file")
+
+    ftp._range = gone
+    with pytest.raises(ftplib.error_perm):
+        ftp.read_range("/a.3mf", 0, 3)
+    assert not ftp.broken
+
+
+def test_mdtm() -> None:
+    ftp = BambuFtps(timeout=1)
+    ftp.sendcmd = lambda cmd: "213 20261111183000.123"
+    assert ftp.mdtm("/a.3mf") == "2026-11-11T18:30:00+00:00"
+
+    def unknown(cmd):
+        raise ftplib.error_perm("502 not implemented")
+
+    ftp.sendcmd = unknown
+    assert ftp.mdtm("/a.3mf") is None
+    ftp.sendcmd = lambda cmd: pytest.fail("fragt nicht noch einmal")
+    assert ftp.mdtm("/b.3mf") is None
+
+
+def test_timeout_breaks_the_session() -> None:
+    ftp = BambuFtps(timeout=1)
+
+    def slow(cmd):
+        raise TimeoutError
+
+    ftp.sendcmd = slow
+    with pytest.raises(TimeoutError):
+        ftp.mdtm("/a.3mf")
+    assert ftp.broken
+
+
+# ── keine Abhängigkeit von Home Assistant ──
+def test_lokal_does_not_import_home_assistant() -> None:
+    folder = Path(__file__).parent.parent / "custom_components" / "spooly" / "lokal"
+    for file in folder.glob("*.py"):
+        assert "homeassistant" not in file.read_text(), file.name
+    # das Paket allein laden, ohne das Elternpaket (das Home Assistant braucht) und mit gesperrtem homeassistant
+    code = f"""
+import importlib.util, sys
+sys.modules["homeassistant"] = None
+spec = importlib.util.spec_from_file_location("lokal", r"{folder}/__init__.py", submodule_search_locations=[r"{folder}"])
+module = importlib.util.module_from_spec(spec)
+sys.modules["lokal"] = module
+spec.loader.exec_module(module)
+import lokal.bambu_datei, lokal.ftps
+"""
+    subprocess.run([sys.executable, "-I", "-c", code], check=True)

@@ -1,0 +1,6 @@
+{
+  "dateiname": "Halter_plate_1.gcode.3mf",
+  "platte": 1,
+  "slice_info": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<config>\n  <plate>\n    <metadata key=\"index\" value=\"1\"/>\n    <metadata key=\"weight\" value=\"23.45\"/>\n    <filament id=\"1\" tray_info_idx=\"GFA00\" type=\"PLA\" color=\"#FFFFFF\" used_m=\"5.10\" used_g=\"15.20\"/>\n    <filament id=\"3\" tray_info_idx=\"GFA00\" type=\"PLA\" color=\"#000000\" used_m=\"2.77\" used_g=\"8.25\"/>\n  </plate>\n</config>\n",
+  "datei_zeit": "2026-11-11T18:30:00+00:00"
+}
