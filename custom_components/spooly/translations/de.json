@@ -85,6 +85,17 @@
       "user_rejected_authorize": "Der Zugriff wurde in Spooly abgelehnt."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Drucker im Heimnetz",
+        "description": "Nach einem lokalen Druck liest Home Assistant die Druckdatei vom Bambu-Drucker und meldet Spooly den Verbrauch je Farbe. Der Drucker wird dabei nie gesteuert.",
+        "data": {
+          "local_bambu": "Drucker im Heimnetz mitlesen"
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "remaining_weight": {

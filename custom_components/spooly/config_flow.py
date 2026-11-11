@@ -10,7 +10,8 @@ from urllib.parse import urlparse
 
 import voluptuous as vol
 
-from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigFlowResult, OptionsFlow
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2FlowHandler
@@ -25,7 +26,7 @@ from .api import (
     SpoolyProExpiredError,
     SpoolyRateLimitError,
 )
-from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN
+from .const import CONF_API_KEY, CONF_LOCAL_BAMBU, CONF_URL, DEFAULT_URL, DOMAIN
 from .oauth import SpoolyImplementation, origin
 
 _LOGGER = logging.getLogger(__name__)
@@ -77,9 +78,25 @@ async def fetch_me(client: SpoolyClient) -> tuple[dict[str, Any] | None, str | N
         return None, "unknown"
 
 
+class SpoolyOptionsFlow(OptionsFlow):
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(CONF_LOCAL_BAMBU, False)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({vol.Required(CONF_LOCAL_BAMBU, default=current): bool}),
+        )
+
+
 class SpoolyConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
     DOMAIN = DOMAIN
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> SpoolyOptionsFlow:
+        return SpoolyOptionsFlow()
 
     def __init__(self) -> None:
         super().__init__()

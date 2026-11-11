@@ -195,7 +195,7 @@ async def test_diagnostics_have_no_maintenance(
 ) -> None:
     entry, _ = await setup_maintenance(hass, aioclient_mock)
     result = await get_diagnostics_for_config_entry(hass, hass_client, entry)
-    assert set(result) == {"entry", "me", "spools", "slots"}
+    assert set(result) == {"entry", "me", "spools", "slots", "local_bambu"}
     assert "Düse" not in json.dumps(result, ensure_ascii=False)
 
 

@@ -14,10 +14,11 @@ from homeassistant.helpers.config_entry_oauth2_flow import (
     async_get_config_entry_implementation,
     async_register_implementation,
 )
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
 from .api import SpoolyClient
-from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN
+from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, UPDATE_INTERVAL
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
 from .entity import device_ids, hub_device
 from .oauth import SpoolyImplementation, origin, token_getter
@@ -56,6 +57,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bo
 
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # eigener Takt, damit ein langsamer Drucker die Sensoren nie aufhält; ohne die Option passiert nichts
+    entry.async_on_unload(async_track_time_interval(hass, coordinator.local.async_run, UPDATE_INTERVAL))
     return True
 
 

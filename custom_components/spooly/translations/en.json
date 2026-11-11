@@ -85,6 +85,17 @@
       "user_rejected_authorize": "Access was declined in Spooly."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Printers on the home network",
+        "description": "After a local print, Home Assistant reads the print file from the Bambu printer and reports the filament used per color to Spooly. The printer is never controlled.",
+        "data": {
+          "local_bambu": "Read printers on the home network"
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "remaining_weight": {
