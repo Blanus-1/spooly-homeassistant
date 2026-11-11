@@ -199,3 +199,14 @@ class SpoolyClient:
     async def snooze_maintenance(self, task_id: str, days: int, reason: str | None) -> None:
         body = {"days": days, **({"reason": reason} if reason else {})}
         await self._request("POST", f"/maintenance/tasks/{quote(task_id, safe='')}/snooze", body=body)
+
+    # Lokale Bambu-Drucke: Spooly nennt offene Aufträge, die Integration reicht die gelesene Datei nach
+    async def get_lan_bambu_jobs(self, codes: bool = False) -> dict[str, Any]:
+        # der Zugangscode kommt nur mit codes=true, das kostet Spooly eine Anfrage bei Bambu
+        return await self._get("/lan/bambu/jobs", {"codes": "true"} if codes else None)
+
+    async def send_lan_bambu_file(self, job_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", f"/lan/bambu/jobs/{quote(job_id, safe='')}/file", body=body)
+
+    async def lan_bambu_not_found(self, job_id: str) -> None:
+        await self._request("POST", f"/lan/bambu/jobs/{quote(job_id, safe='')}/not-found")

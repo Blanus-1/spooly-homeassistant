@@ -103,6 +103,11 @@ class FakeSpooly:
             "account_id": "acc-1",
             "currency": "EUR",
         }
+        # lokale Bambu-Drucke: Antwort von /lan/bambu/jobs (mit codes=true kommen die Zugangscodes), Fehler nur für /lan/
+        self.lan: dict[str, Any] = {"drucker": [], "jobs": [], "hinweis": None}
+        self.lan_error: tuple[int, str] | None = None
+        self.lan_answer: dict[str, Any] = {"ergebnis": "gebucht", "grund": None}
+        self.lan_queries: list[dict[str, str]] = []
         self.spools: list[dict[str, Any]] = [make_spool(1)]
         self.archived: list[dict[str, Any]] = []
         self.slots: list[dict[str, Any]] = []
@@ -167,10 +172,18 @@ class FakeSpooly:
             status, code, err_headers = self.error
             body = {"detail": {"code": code, "message": "Fehler"}}
             return AiohttpClientMockResponse(method, url, status=status, json=body, headers=err_headers)
+        if path.startswith("/lan/") and self.lan_error:
+            status, code = self.lan_error
+            body = {"detail": {"code": code, "message": "Fehler"}}
+            return AiohttpClientMockResponse(method, url, status=status, json=body)
         if method != "GET":
             return self._write(method, url, path, data)
         if path == "/me":
             body = self.me
+        elif path == "/lan/bambu/jobs":
+            self.lan_queries.append(dict(url.query))
+            codes = url.query.get("codes") == "true"
+            body = {**self.lan, "drucker": [{**p, **({} if codes else {"zugangscode": None})} for p in self.lan["drucker"]]}
         elif path == "/slots":
             body = {"items": self.slots}
         elif path == "/maintenance":
@@ -209,6 +222,9 @@ class FakeSpooly:
             status, body, err_headers = self.write_error
             return AiohttpClientMockResponse(method, url, status=status, json=body, headers=err_headers)
         parts = path.strip("/").split("/")
+        if parts[0] == "lan":
+            body = self.lan_answer if parts[-1] == "file" else {"ok": True}
+            return AiohttpClientMockResponse(method, url, json=body)
         if parts[0] == "maintenance" and len(parts) == 4:
             task = next((t for t in self.tasks if t["id"] == parts[2]), None)
             if task is None:
