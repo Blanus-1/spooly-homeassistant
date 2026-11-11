@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 import ftplib
 import io
+import ipaddress
 import re
 import socket
 import ssl
@@ -148,8 +149,19 @@ class BambuFtps(ftplib.FTP_TLS):
         self.close()
 
 
+def lan_address(ip: str) -> bool:
+    """Nur Adressen im eigenen Netz. Die Adresse nennt Spooly, der Zugangscode geht damit nie ins Internet."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False  # auch Hostnamen: nichts auflösen
+    return addr.is_private and not (addr.is_loopback or addr.is_link_local or addr.is_unspecified)
+
+
 def reachable(ip: str) -> bool:
     """Antwortet der Drucker auf dem FTPS-Port? Ohne Anmeldung, wie der Klopftest der App."""
+    if not lan_address(ip):
+        return False
     try:
         socket.create_connection((ip, PORT), timeout=KNOCK_TIMEOUT).close()
     except OSError:
@@ -158,8 +170,11 @@ def reachable(ip: str) -> bool:
 
 
 def connect_printer(ip: str, code: str) -> BambuFtps:
+    if not lan_address(ip):
+        raise OSError("not a home network address")
     ctx = ssl.create_default_context()
     # der Drucker hat ein selbst signiertes Zertifikat
+    # shortcut: das Zertifikat wird nicht geprüft, wer im Heimnetz die Adresse des Druckers übernimmt, bekäme den Code; bei Bedarf Fingerabdruck beim ersten Kontakt merken
     ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
     ftp = BambuFtps(context=ctx, timeout=TIMEOUT)
     try:

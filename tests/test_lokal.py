@@ -9,6 +9,7 @@ import random
 import subprocess
 import sys
 import time
+from unittest.mock import patch
 import zipfile
 
 import pytest
@@ -24,7 +25,7 @@ from custom_components.spooly.lokal.bambu_datei import (
     read_printer,
     title_from_head,
 )
-from custom_components.spooly.lokal.ftps import BambuFtps
+from custom_components.spooly.lokal.ftps import BambuFtps, connect_printer, lan_address, reachable
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "lan_bambu_datei.json").read_text())
 SLICE = FIXTURE["slice_info"]
@@ -453,6 +454,34 @@ def test_no_new_job_after_the_deadline() -> None:
     results = read_printer("10.0.0.5", "geheim", [job()], time.monotonic() - 1, connect=lambda ip, code: ftp)
     assert results == {}
     assert ftp.ranges == []
+
+
+@pytest.mark.parametrize(
+    ("ip", "ok"),
+    [
+        ("192.168.1.20", True),
+        ("10.0.0.5", True),
+        ("172.16.4.2", True),
+        ("fd12::5", True),
+        ("8.8.8.8", False),
+        ("127.0.0.1", False),
+        ("169.254.1.1", False),
+        ("0.0.0.0", False),
+        ("drucker.example.com", False),
+        ("", False),
+    ],
+)
+def test_only_home_network_addresses(ip: str, ok: bool) -> None:
+    assert lan_address(ip) is ok
+
+
+def test_access_code_never_goes_to_a_public_address() -> None:
+    with patch("socket.create_connection") as connection:
+        assert reachable("8.8.8.8") is False
+        with pytest.raises(OSError):
+            connect_printer("8.8.8.8", "geheim")
+    connection.assert_not_called()
+    assert read_printer("8.8.8.8", "geheim", [job()], time.monotonic() + 60)["j1"].kind == UNREACHABLE
 
 
 # ── BambuFtps ohne Drucker: nur die Entscheidungen ──
