@@ -1,8 +1,9 @@
+import logging
 from unittest.mock import patch
 
 import pytest
 
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -138,3 +139,25 @@ async def test_reauth_with_key_of_other_entry(hass: HomeAssistant, aioclient_moc
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_API_KEY: "spk_zweiter"})
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_reauth_reloads_without_update_listener_warning(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake = FakeSpooly(aioclient_mock)
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY))
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    # der Eintrag ist geladen und hat seinen Update-Listener
+    assert entry.state is ConfigEntryState.LOADED and entry.update_listeners
+    caplog.set_level(logging.WARNING)
+
+    result = await entry.start_reauth_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_API_KEY: "spk_neu"})
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reauth_successful"
+    assert entry.data[CONF_API_KEY] == "spk_neu" and entry.unique_id == key_id("spk_neu")
+    assert entry.state is ConfigEntryState.LOADED
+    assert fake.tokens[-1] == "spk_neu"
+    assert "update listener" not in caplog.text

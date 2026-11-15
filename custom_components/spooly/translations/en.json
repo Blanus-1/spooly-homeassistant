@@ -85,13 +85,175 @@
       "user_rejected_authorize": "Access was declined in Spooly."
     }
   },
+  "config_subentries": {
+    "printer": {
+      "entry_type": "Printer",
+      "initiate_flow": {
+        "user": "Add printer",
+        "reconfigure": "Reconnect printer"
+      },
+      "step": {
+        "user": {
+          "title": "Add printer",
+          "description": "Which manufacturer? Spooly reads the printer directly in your home network, without a manufacturer account.\n\nVerified: {models}. All other models are beta.",
+          "data": {
+            "vendor": "Manufacturer"
+          }
+        },
+        "user_beta": {
+          "title": "Add printer",
+          "description": "Which manufacturer? Spooly reads the printer directly in your home network, without a manufacturer account.\n\nAll models are still beta.",
+          "data": {
+            "vendor": "Manufacturer"
+          }
+        },
+        "pick": {
+          "title": "Add printer",
+          "description": "Printers found: {count}. Which one do you want to add?",
+          "data": {
+            "printer": "Printer"
+          },
+          "data_description": {
+            "printer": "If your printer is not in the list, pick \"Enter address yourself\"."
+          }
+        },
+        "none_found": {
+          "title": "No printer found",
+          "description": "Is the printer switched on and in the same network as Home Assistant? Some routers do not let the search through. With the address it works anyway.",
+          "menu_options": {
+            "search": "Search again",
+            "manual": "Enter address"
+          }
+        },
+        "details": {
+          "title": "Add printer",
+          "description": "The access code stays in Home Assistant. Spooly never receives it.",
+          "data": {
+            "host": "Address",
+            "access_code": "Access code"
+          },
+          "data_description": {
+            "host": "Taken over from the search",
+            "access_code": "Eight characters. You find it on the printer's display in the network settings."
+          }
+        },
+        "manual": {
+          "title": "Add printer",
+          "description": "The access code stays in Home Assistant. Spooly never receives it.",
+          "data": {
+            "host": "Address",
+            "serial": "Serial number",
+            "access_code": "Access code"
+          },
+          "data_description": {
+            "host": "For example 192.168.1.57",
+            "serial": "You find it on the printer's display in the device settings or on the sticker on the printer.",
+            "access_code": "Eight characters. You find it on the printer's display in the network settings."
+          }
+        },
+        "result": {
+          "title": "Add printer",
+          "description": "Read once, everything is there.\n\n**{model}** ({status})\n\n- Material slots: {slots}\n- Firmware: {firmware}\n- State: {state}",
+          "data": {
+            "name": "Name in Spooly"
+          }
+        },
+        "record": {
+          "title": "Will you help check?",
+          "description": "The {model} is still beta in Spooly. A recording of the next 3 prints shows whether everything arrives correctly.\n\nIt contains the raw messages of the printer, without access code and addresses. Spooly deletes it after 30 days. You can stop it at any time under Configure.",
+          "data": {
+            "record": "Recording"
+          }
+        },
+        "reconfigure": {
+          "title": "Reconnect printer",
+          "description": "Enter the new address and access code. Spooly reads the printer once to remember its certificate again.\n\nThe access code stays in Home Assistant. Spooly never receives it.",
+          "data": {
+            "host": "Address",
+            "access_code": "Access code"
+          },
+          "data_description": {
+            "access_code": "Eight characters. You find it on the printer's display in the network settings."
+          }
+        }
+      },
+      "progress": {
+        "search": "Spooly searches for Bambu printers in your network ...\n\nThis takes a few seconds.",
+        "check": "Spooly reads the printer once ..."
+      },
+      "error": {
+        "wrong_code": "Access code wrong. Check the code on the printer's display and enter it again.",
+        "cannot_reach": "Printer not reachable. No printer answers at this address. Is it switched on and in the same network as Home Assistant?",
+        "no_data": "The printer is reachable but reports nothing. Is another program reading it? Close that program, then try again.",
+        "invalid_host": "This is not an address in your home network. Enter the IP address or the name of the printer.",
+        "invalid_serial": "The serial number has 8 to 32 letters and digits.",
+        "invalid_name": "The name needs 1 to 80 characters.",
+        "cannot_connect": "Spooly cannot be reached. Check the internet connection."
+      },
+      "abort": {
+        "cloud_active": "{name} is connected to your Bambu account in Spooly. Spooly already reads it there, and Home Assistant supplies the missing grams by itself. It only runs entirely through Home Assistant in LAN mode. One way per printer: that way no print is counted twice.",
+        "printer_limit": "No more than 20 printers per account can run through Home Assistant.",
+        "not_enabled": "Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
+        "entry_not_loaded": "The Spooly integration is not loaded right now.",
+        "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
+        "unknown": "Spooly answered unexpectedly. Details are in the log.",
+        "already_configured": "This printer is already set up."
+      },
+      "create_entry": {
+        "default": "{name} has been added. It now appears in Spooly under Printers, with live display and material slots."
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {
+        "title": "Configure Spooly",
+        "menu_options": {
+          "settings": "Settings",
+          "stop_recording": "Stop recording",
+          "send_diagnostics": "Send diagnostics to Spooly"
+        }
+      },
+      "settings": {
         "title": "Printers on the home network",
         "description": "After a local print, Home Assistant reads the print file from the Bambu printer and reports the filament used per color to Spooly. The printer is never controlled.",
         "data": {
-          "local_bambu": "Read printers on the home network"
+          "local_bambu": "Read printers on the home network",
+          "operating_data": "Send operating data to Spooly"
+        },
+        "data_description": {
+          "operating_data": "Versions, manufacturer, model, firmware, whether connected, error codes and counters. Never address, access code or file names. Spooly deletes them after 90 days."
+        }
+      }
+    },
+    "abort": {
+      "recording_stopped": "The recording has been stopped.",
+      "diagnostics_sent": "Diagnostics sent",
+      "diagnostics_failed": "There was nothing to send, or Spooly could not be reached.",
+      "entry_not_loaded": "The Spooly integration is not loaded right now."
+    }
+  },
+  "issues": {
+    "printer_removed": {
+      "title": "{name} was removed in Spooly",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Printer removed in Spooly",
+            "description": "You removed the printer in the Spooly app. Home Assistant no longer reads it. Delete it here or add it again.",
+            "menu_options": {
+              "delete": "Delete",
+              "readd": "Add again"
+            }
+          }
+        },
+        "abort": {
+          "cloud_active": "{name} is connected to your Bambu account in Spooly. Spooly already reads it there, and Home Assistant supplies the missing grams by itself. It only runs entirely through Home Assistant in LAN mode. One way per printer: that way no print is counted twice.",
+          "printer_limit": "No more than 20 printers per account can run through Home Assistant.",
+          "not_enabled": "Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
+          "entry_not_loaded": "The Spooly integration is not loaded right now.",
+          "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
+          "unknown": "Spooly answered unexpectedly. Details are in the log."
         }
       }
     }
@@ -125,6 +287,19 @@
       },
       "stock_value": {
         "name": "Stock value"
+      },
+      "lan_connection": {
+        "name": "Connection",
+        "state": {
+          "starting": "Starting",
+          "reading": "Reading along",
+          "other_program": "Another program is reading along",
+          "unreachable": "Unreachable",
+          "wrong_code": "Access code wrong",
+          "cert_changed": "Certificate changed",
+          "removed": "Removed in Spooly",
+          "blocked": "Not enabled"
+        }
       }
     },
     "binary_sensor": {
@@ -365,6 +540,30 @@
         "replace": "Replaced",
         "clean": "Cleaned",
         "check": "Checked"
+      }
+    },
+    "vendor": {
+      "options": {
+        "bambu": "Bambu Lab"
+      }
+    },
+    "record": {
+      "options": {
+        "yes": "Yes, send recording to Spooly",
+        "no": "No, just read along"
+      }
+    },
+    "word": {
+      "options": {
+        "verified": "Verified",
+        "beta": "Beta",
+        "ready": "Ready",
+        "printing": "Printing",
+        "unknown": "unknown",
+        "with_ams": "{ams} AMS, {slots} slots",
+        "without_ams": "No AMS, 1 spool",
+        "manual": "Enter address yourself",
+        "printer": "Bambu printer"
       }
     }
   }

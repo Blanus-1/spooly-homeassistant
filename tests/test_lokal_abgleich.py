@@ -18,11 +18,11 @@ from pytest_homeassistant_custom_component.components.diagnostics import get_dia
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.spooly.config_flow import key_id
-from custom_components.spooly.const import CONF_LOCAL_BAMBU, DOMAIN, UPDATE_INTERVAL
+from custom_components.spooly.const import CONF_LOCAL_BAMBU, CONF_OPERATING_DATA, DOMAIN, UPDATE_INTERVAL
 from custom_components.spooly.lokal import bambu_datei
 from custom_components.spooly.lokal.bambu_datei import FOUND, NOT_FOUND, UNCLEAR, UNREACHABLE, Result
 
-from .common import KEY, FakeSpooly, entry_data
+from .common import KEY, FakeSpooly, entry_data, printer_sub, setup_lan
 
 CODE = "geheimcode-4711"
 IP = "10.0.0.5"
@@ -250,8 +250,62 @@ async def test_access_code_stays_out_of_log_and_diagnostics(
 async def test_options_flow(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     entry, _ = await setup(hass, aioclient_mock, option=False)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "init"
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {CONF_LOCAL_BAMBU: True})
+    assert result["type"] is FlowResultType.MENU
+    # ohne laufenden Mitschnitt gibt es nichts zu beenden
+    assert result["menu_options"] == ["settings", "send_diagnostics"]
+
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "settings"
+    schema = {str(key): key.default() for key in result["data_schema"].schema}
+    assert schema == {CONF_LOCAL_BAMBU: False, CONF_OPERATING_DATA: True}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_LOCAL_BAMBU: True, CONF_OPERATING_DATA: False}
+    )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options[CONF_LOCAL_BAMBU] is True
+    assert entry.options == {CONF_LOCAL_BAMBU: True, CONF_OPERATING_DATA: False}
+
+
+async def test_options_stop_recording(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, leser) -> None:
+    subs = [printer_sub(record_prints=3), printer_sub("00M00A000000009", "Zweiter", record_prints=2)]
+    entry, _ = await setup_lan(hass, aioclient_mock, subs=subs, options={CONF_LOCAL_BAMBU: True})
+    drucker = list(entry.runtime_data.lan.drucker.values())
+    assert [d.record_left for d in drucker] == [3, 2]
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["menu_options"] == ["settings", "stop_recording", "send_diagnostics"]
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "stop_recording"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "recording_stopped"
+    assert [d.record_left for d in drucker] == [0, 0]
+    # die Optionen bleiben, wie sie waren
+    assert entry.options == {CONF_LOCAL_BAMBU: True}
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "stop_recording" not in result["menu_options"]
+
+
+async def test_options_send_diagnostics(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, leser) -> None:
+    entry, fake = await setup_lan(hass, aioclient_mock, subs=[printer_sub()])
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "send_diagnostics"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "diagnostics_sent"
+    assert len(fake.diagnostics_bodies) == 1
+    assert entry.options == {}
+
+
+async def test_options_send_diagnostics_fails(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, leser) -> None:
+    entry, fake = await setup_lan(
+        hass, aioclient_mock, subs=[printer_sub()], options={CONF_OPERATING_DATA: False}
+    )
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "send_diagnostics"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "diagnostics_failed"
+    assert fake.diagnostics_bodies == []
+
+
+async def test_options_entry_not_loaded(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY))
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["menu_options"] == ["settings", "send_diagnostics"]
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "send_diagnostics"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "entry_not_loaded"

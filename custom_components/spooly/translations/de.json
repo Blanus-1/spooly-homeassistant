@@ -85,13 +85,175 @@
       "user_rejected_authorize": "Der Zugriff wurde in Spooly abgelehnt."
     }
   },
+  "config_subentries": {
+    "printer": {
+      "entry_type": "Drucker",
+      "initiate_flow": {
+        "user": "Drucker hinzufügen",
+        "reconfigure": "Drucker neu verbinden"
+      },
+      "step": {
+        "user": {
+          "title": "Drucker hinzufügen",
+          "description": "Welcher Hersteller? Spooly liest den Drucker direkt in deinem Heimnetz, ohne Hersteller-Konto.\n\nGeprüft: {models}. Alle anderen Modelle sind Beta.",
+          "data": {
+            "vendor": "Hersteller"
+          }
+        },
+        "user_beta": {
+          "title": "Drucker hinzufügen",
+          "description": "Welcher Hersteller? Spooly liest den Drucker direkt in deinem Heimnetz, ohne Hersteller-Konto.\n\nAlle Modelle sind noch Beta.",
+          "data": {
+            "vendor": "Hersteller"
+          }
+        },
+        "pick": {
+          "title": "Drucker hinzufügen",
+          "description": "{count} Drucker gefunden. Wähl den, den du hinzufügst.",
+          "data": {
+            "printer": "Drucker"
+          },
+          "data_description": {
+            "printer": "Wenn dein Drucker nicht in der Liste steht, wähl „Adresse selbst eingeben“."
+          }
+        },
+        "none_found": {
+          "title": "Kein Drucker gefunden",
+          "description": "Ist der Drucker eingeschaltet und im selben Netz wie Home Assistant? Manche Router lassen die Suche nicht durch. Mit der Adresse geht es trotzdem.",
+          "menu_options": {
+            "search": "Noch einmal suchen",
+            "manual": "Adresse eingeben"
+          }
+        },
+        "details": {
+          "title": "Drucker hinzufügen",
+          "description": "Der Zugangscode bleibt in Home Assistant. Spooly bekommt ihn nie.",
+          "data": {
+            "host": "Adresse",
+            "access_code": "Zugangscode"
+          },
+          "data_description": {
+            "host": "Von der Suche übernommen",
+            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen."
+          }
+        },
+        "manual": {
+          "title": "Drucker hinzufügen",
+          "description": "Der Zugangscode bleibt in Home Assistant. Spooly bekommt ihn nie.",
+          "data": {
+            "host": "Adresse",
+            "serial": "Seriennummer",
+            "access_code": "Zugangscode"
+          },
+          "data_description": {
+            "host": "Zum Beispiel 192.168.1.57",
+            "serial": "Du findest sie am Display des Druckers in den Geräte-Einstellungen oder auf dem Aufkleber am Drucker.",
+            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen."
+          }
+        },
+        "result": {
+          "title": "Drucker hinzufügen",
+          "description": "Einmal gelesen, alles da.\n\n**{model}** ({status})\n\n- Materialplätze: {slots}\n- Firmware: {firmware}\n- Zustand: {state}",
+          "data": {
+            "name": "Name in Spooly"
+          }
+        },
+        "record": {
+          "title": "Hilfst du beim Prüfen?",
+          "description": "Der {model} ist in Spooly noch Beta. Ein Mitschnitt der nächsten 3 Drucke zeigt, ob alles richtig ankommt.\n\nEr enthält die rohen Meldungen des Druckers, ohne Zugangscode und Adressen. Spooly löscht ihn nach 30 Tagen. Beenden kannst du ihn jederzeit unter Konfigurieren.",
+          "data": {
+            "record": "Mitschnitt"
+          }
+        },
+        "reconfigure": {
+          "title": "Drucker neu verbinden",
+          "description": "Gib die neue Adresse und den Zugangscode ein. Spooly liest den Drucker einmal, um sein Zertifikat neu zu merken.\n\nDer Zugangscode bleibt in Home Assistant. Spooly bekommt ihn nie.",
+          "data": {
+            "host": "Adresse",
+            "access_code": "Zugangscode"
+          },
+          "data_description": {
+            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen."
+          }
+        }
+      },
+      "progress": {
+        "search": "Spooly sucht Bambu-Drucker in deinem Netz …\n\nDas dauert ein paar Sekunden.",
+        "check": "Spooly liest den Drucker einmal …"
+      },
+      "error": {
+        "wrong_code": "Zugangscode falsch. Prüf den Code am Display des Druckers und gib ihn noch einmal ein.",
+        "cannot_reach": "Drucker nicht erreichbar. Unter dieser Adresse antwortet kein Drucker. Ist er eingeschaltet und im selben Netz wie Home Assistant?",
+        "no_data": "Der Drucker ist erreichbar, meldet aber nichts. Liest gerade ein anderes Programm mit? Schließ es und versuch es noch einmal.",
+        "invalid_host": "Das ist keine Adresse in deinem Heimnetz. Gib die IP-Adresse oder den Namen des Druckers ein.",
+        "invalid_serial": "Die Seriennummer hat 8 bis 32 Buchstaben und Ziffern.",
+        "invalid_name": "Der Name braucht 1 bis 80 Zeichen.",
+        "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung."
+      },
+      "abort": {
+        "cloud_active": "Der {name} ist in Spooly mit deinem Bambu-Konto verbunden. Spooly liest ihn dort schon, und die fehlenden Gramm liefert Home Assistant von selbst. Ganz über Home Assistant läuft er nur im LAN-Modus. Ein Weg je Drucker: so zählt kein Druck doppelt.",
+        "printer_limit": "Mehr als 20 Drucker über Home Assistant gehen je Konto nicht.",
+        "not_enabled": "Drucker im Heimnetz sind für dein Konto noch nicht freigeschaltet. Spooly gibt jeden Hersteller erst frei, wenn er an einem echten Drucker getestet ist.",
+        "entry_not_loaded": "Die Spooly-Integration ist gerade nicht geladen.",
+        "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung.",
+        "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll.",
+        "already_configured": "Dieser Drucker ist schon eingerichtet."
+      },
+      "create_entry": {
+        "default": "{name} ist hinzugefügt. Erscheint jetzt in Spooly unter Drucker, mit Live-Anzeige und Materialplätzen."
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {
+        "title": "Spooly konfigurieren",
+        "menu_options": {
+          "settings": "Einstellungen",
+          "stop_recording": "Mitschnitt beenden",
+          "send_diagnostics": "Diagnose an Spooly senden"
+        }
+      },
+      "settings": {
         "title": "Drucker im Heimnetz",
         "description": "Nach einem lokalen Druck liest Home Assistant die Druckdatei vom Bambu-Drucker und meldet Spooly den Verbrauch je Farbe. Der Drucker wird dabei nie gesteuert.",
         "data": {
-          "local_bambu": "Drucker im Heimnetz mitlesen"
+          "local_bambu": "Drucker im Heimnetz mitlesen",
+          "operating_data": "Betriebsdaten an Spooly senden"
+        },
+        "data_description": {
+          "operating_data": "Versionen, Hersteller, Modell, Firmware, ob verbunden, Fehlerkürzel und Zähler. Nie Adresse, Zugangscode oder Dateinamen. Spooly löscht sie nach 90 Tagen."
+        }
+      }
+    },
+    "abort": {
+      "recording_stopped": "Der Mitschnitt ist beendet.",
+      "diagnostics_sent": "Diagnose gesendet",
+      "diagnostics_failed": "Es gab nichts zu senden oder Spooly war nicht erreichbar.",
+      "entry_not_loaded": "Die Spooly-Integration ist gerade nicht geladen."
+    }
+  },
+  "issues": {
+    "printer_removed": {
+      "title": "{name} wurde in Spooly entfernt",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Drucker in Spooly entfernt",
+            "description": "Du hast den Drucker in der Spooly-App entfernt. Home Assistant liest ihn nicht mehr. Lösch ihn hier oder füg ihn wieder hinzu.",
+            "menu_options": {
+              "delete": "Löschen",
+              "readd": "Wieder hinzufügen"
+            }
+          }
+        },
+        "abort": {
+          "cloud_active": "Der {name} ist in Spooly mit deinem Bambu-Konto verbunden. Spooly liest ihn dort schon, und die fehlenden Gramm liefert Home Assistant von selbst. Ganz über Home Assistant läuft er nur im LAN-Modus. Ein Weg je Drucker: so zählt kein Druck doppelt.",
+          "printer_limit": "Mehr als 20 Drucker über Home Assistant gehen je Konto nicht.",
+          "not_enabled": "Drucker im Heimnetz sind für dein Konto noch nicht freigeschaltet. Spooly gibt jeden Hersteller erst frei, wenn er an einem echten Drucker getestet ist.",
+          "entry_not_loaded": "Die Spooly-Integration ist gerade nicht geladen.",
+          "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung.",
+          "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll."
         }
       }
     }
@@ -125,6 +287,19 @@
       },
       "stock_value": {
         "name": "Lagerwert"
+      },
+      "lan_connection": {
+        "name": "Verbindung",
+        "state": {
+          "starting": "Startet",
+          "reading": "Liest mit",
+          "other_program": "Ein anderes Programm liest gerade mit",
+          "unreachable": "Nicht erreichbar",
+          "wrong_code": "Zugangscode falsch",
+          "cert_changed": "Zertifikat geändert",
+          "removed": "In Spooly entfernt",
+          "blocked": "Nicht freigeschaltet"
+        }
       }
     },
     "binary_sensor": {
@@ -365,6 +540,30 @@
         "replace": "Getauscht",
         "clean": "Gereinigt",
         "check": "Geprüft"
+      }
+    },
+    "vendor": {
+      "options": {
+        "bambu": "Bambu Lab"
+      }
+    },
+    "record": {
+      "options": {
+        "yes": "Ja, Mitschnitt an Spooly senden",
+        "no": "Nein, nur mitlesen"
+      }
+    },
+    "word": {
+      "options": {
+        "verified": "Geprüft",
+        "beta": "Beta",
+        "ready": "Bereit",
+        "printing": "Druckt",
+        "unknown": "unbekannt",
+        "with_ams": "{ams} AMS, {slots} Plätze",
+        "without_ams": "Ohne AMS, 1 Spule",
+        "manual": "Adresse selbst eingeben",
+        "printer": "Bambu-Drucker"
       }
     }
   }

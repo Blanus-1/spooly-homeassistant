@@ -12,7 +12,10 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.spooly.config_flow import key_id
 from custom_components.spooly.const import (
     CONF_ACCESS_CODE,
     CONF_API_KEY,
@@ -132,6 +135,7 @@ class FakeSpooly:
         self.lan_queries: list[dict[str, str]] = []
         # Home Assistant liest Bambu-Drucker selbst: Bodies je Seriennummer, Anmeldungen, Abmeldungen, Betriebsdaten
         self.states: dict[str, list[dict[str, Any]]] = {}
+        self.capabilities: dict[str, Any] = {"vendors": {"bambu": {"enabled": True, "verified_models": ["X1C", "P1S"]}}}
         self.registered: list[dict[str, Any]] = []
         self.removed: list[str] = []
         self.diagnostics_bodies: list[dict[str, Any]] = []
@@ -268,7 +272,7 @@ class FakeSpooly:
 
         parts = path.strip("/").split("/")
         if method == "GET" and path == "/lan/capabilities":
-            return ok({"vendors": {"bambu": {"enabled": True, "verified_models": ["X1C", "P1S"]}}})
+            return ok(self.capabilities)
         if method == "POST" and path == "/lan/bambu/printers":
             if not isinstance(data, dict) or set(data) != ANMELDEN_KEYS:
                 return fail(422, "invalid_input")
@@ -354,6 +358,26 @@ class FakeSpooly:
         elif action == "restore" and spool in self.archived:
             self.archived.remove(spool)
             self.spools.append(spool)
+
+
+async def setup_lan(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, subs: list | None = None, options=None, **fake_attrs
+):
+    """Ein geladener Eintrag, standardmäßig ohne Drucker. Die Leser-Attrappe gehört in den Test (Fixture `leser`)."""
+    fake = FakeSpooly(aioclient_mock)
+    for name, value in fake_attrs.items():
+        setattr(fake, name, value)
+    entry = MockConfigEntry(
+        domain="spooly",
+        data=entry_data(),
+        unique_id=key_id(KEY),
+        options=options or {},
+        subentries_data=subs or [],
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry, fake
 
 
 def entry_data(api_key: str = KEY) -> dict[str, str]:
