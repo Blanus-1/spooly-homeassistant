@@ -20,6 +20,7 @@ from homeassistant.helpers.typing import ConfigType
 from .api import SpoolyClient
 from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, UPDATE_INTERVAL
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
+from .drucker import async_remove_lan
 from .entity import device_ids, hub_device
 from .oauth import SpoolyImplementation, origin, token_getter
 from .services import async_register_services
@@ -56,14 +57,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bo
     coordinator.hub_device_id = hub.id
 
     entry.runtime_data = coordinator
+    # die lokalen Drucker laufen vor den Plattformen, damit ihre Sensoren gleich da sind
+    await coordinator.lan.async_start()
+    entry.async_on_unload(coordinator.lan.async_stop)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # eigener Takt, damit ein langsamer Drucker die Sensoren nie aufhält; ohne die Option passiert nichts
     entry.async_on_unload(async_track_time_interval(hass, coordinator.local.async_run, UPDATE_INTERVAL))
+    # kein Neuladen hier: der Listener feuert auch bei jeder Erneuerung des OAuth-Tokens
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
+
+
+async def _async_entry_updated(hass: HomeAssistant, entry: SpoolyConfigEntry) -> None:
+    await entry.runtime_data.lan.async_sync()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> None:
+    await async_remove_lan(hass, entry)
 
 
 async def async_remove_config_entry_device(

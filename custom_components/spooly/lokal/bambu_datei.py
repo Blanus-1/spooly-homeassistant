@@ -9,6 +9,7 @@ import base64
 from collections.abc import Callable
 from dataclasses import dataclass
 import ftplib
+from functools import partial
 import json
 import re
 import time
@@ -299,11 +300,14 @@ def read_printer(
     jobs: list[dict[str, Any]],
     deadline: float,
     connect: Callable[[str, str], BambuFtps] = connect_printer,
+    certs: list[str] | None = None,
 ) -> dict[str, Result]:
     """Liest die Dateien zu den offenen Aufträgen eines Druckers. Blockiert; deadline ist time.monotonic().
 
     Der Zugangscode dient nur der Anmeldung. Aufträge, die nach der Frist nicht mehr drankommen, fehlen im Ergebnis.
     """
+    if certs:
+        connect = partial(connect, certs=certs)  # beide Anmeldungen unten gelten dann nur für das gemerkte Zertifikat
     results: dict[str, Result] = {}
     memo: dict[str, Any] = {}
     ftp: BambuFtps | None = None

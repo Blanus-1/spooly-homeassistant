@@ -8,6 +8,21 @@ CONF_API_KEY = "api_key"
 CONF_URL = "url"
 # Option: lokale Bambu-Drucke im Heimnetz mitlesen
 CONF_LOCAL_BAMBU = "local_bambu"
+# Option: anonyme Betriebsdaten der lokalen Drucker an Spooly schicken (Standard an)
+CONF_OPERATING_DATA = "operating_data"
+
+# Unter-Eintrag eines lokal gelesenen Druckers
+SUBENTRY_PRINTER = "printer"
+CONF_VENDOR = "vendor"
+CONF_SERIAL = "serial"
+CONF_HOST = "host"
+CONF_ACCESS_CODE = "access_code"
+CONF_MODEL = "model"
+CONF_CERTS = "certs"
+CONF_RECORD_PRINTS = "record_prints"
+VENDOR_BAMBU = "bambu"
+
+VERSION = "0.4.0b2"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 

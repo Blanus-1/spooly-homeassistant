@@ -11,8 +11,9 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import CONF_SERIAL, DOMAIN
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator, SpoolyData, printer_key
+from .drucker import Drucker, bambu_subentries
 
 
 def hub_device(entry: SpoolyConfigEntry) -> DeviceInfo:
@@ -44,12 +45,28 @@ def maint_printer_device_id(entry: SpoolyConfigEntry, printer_id: str, name: str
     return printer_device_id(entry, name) if name else f"{entry.entry_id}_maintprinter_{printer_id}"
 
 
+def lan_device_id(entry: SpoolyConfigEntry, serial: str) -> str:
+    return f"{entry.entry_id}_lan_{serial}"
+
+
+def lan_device(coordinator: SpoolyCoordinator, drucker: Drucker) -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, lan_device_id(coordinator.config_entry, drucker.serial))},
+        name=drucker.name,
+        manufacturer="Bambu Lab",
+        model=drucker.model,
+        sw_version=drucker.firmware,
+        via_device_id=coordinator.hub_device_id,
+    )
+
+
 def device_ids(entry: SpoolyConfigEntry, data: SpoolyData) -> set[str]:
     """Alle Geräte, die zu den aktuellen Daten gehören (für das Entfernen alter Geräte)."""
     ids = {entry.entry_id}
     ids.update(spool_device_id(entry, spool_id) for spool_id in data.spools)
     ids.update(printer_device_id(entry, item["printer"]) for item in data.slots.values())
     ids.update(maint_printer_device_id(entry, pid, p.get("printer")) for pid, p in data.maint_printers.items())
+    ids.update(lan_device_id(entry, sub.data[CONF_SERIAL]) for sub in bambu_subentries(entry).values())
     return ids
 
 

@@ -6,16 +6,19 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfMass, UnitOfTime
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
+from .drucker import STATUS, Drucker
 from .entity import (
     SpoolEntity,
     SpoolyEntity,
     hub_device,
+    lan_device,
     maint_printer_device,
     printer_device_id,
     track_new_entities,
@@ -36,6 +39,15 @@ async def async_setup_entry(
     track_new_entities(entry, async_add_entities, lambda d: d.tasks, MaintenanceTaskSensor)
     track_new_entities(entry, async_add_entities, lambda d: d.maint_printers, MaintenanceDueSensor)
     track_new_entities(entry, async_add_entities, lambda d: d.maint_printers, PrintHoursSensor)
+
+    @callback
+    def add_printer(subentry_id: str, drucker: Drucker) -> None:
+        # mit dem Unter-Eintrag verschwinden Gerät und Sensor wieder
+        async_add_entities([LanConnectionSensor(coordinator, drucker)], config_subentry_id=subentry_id)
+
+    for subentry_id, drucker in list(coordinator.lan.drucker.items()):
+        add_printer(subentry_id, drucker)
+    entry.async_on_unload(coordinator.lan.add_new_listener(add_printer))
 
 
 class SpoolWeightSensor(SpoolEntity, SensorEntity):
@@ -284,3 +296,41 @@ class StockValueSensor(SpoolyEntity, SensorEntity):
     @property
     def native_unit_of_measurement(self) -> str | None:
         return self.coordinator.data.statistics.get("currency")
+
+
+class LanConnectionSensor(SensorEntity):
+    """Wie der lokal gelesene Drucker gerade verbunden ist. Der Wert kommt vom Drucker, nicht vom Coordinator."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_translation_key = "lan_connection"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = list(STATUS)
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: SpoolyCoordinator, drucker: Drucker) -> None:
+        self._drucker = drucker
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_lan_{drucker.serial}_connection"
+        self._attr_device_info = lan_device(coordinator, drucker)
+        self._bekannt = (drucker.model, drucker.firmware)
+
+    @property
+    def native_value(self) -> str:
+        return self._drucker.status
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        left = self._drucker.record_left
+        return {"recording_prints_left": left} if left > 0 else {}
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._drucker.add_listener(self._geaendert))
+
+    @callback
+    def _geaendert(self) -> None:
+        # Modell und Firmware sind oft erst nach dem Verbinden bekannt
+        jetzt = (self._drucker.model, self._drucker.firmware)
+        if jetzt != self._bekannt and self.device_entry:
+            self._bekannt = jetzt
+            dr.async_get(self.hass).async_update_device(self.device_entry.id, model=jetzt[0], sw_version=jetzt[1])
+        self.async_write_ha_state()

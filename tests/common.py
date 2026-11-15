@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Any
 
@@ -10,9 +11,30 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
-from custom_components.spooly.const import CONF_API_KEY, CONF_URL, DEFAULT_URL
+from homeassistant.config_entries import ConfigSubentryData
+
+from custom_components.spooly.const import (
+    CONF_ACCESS_CODE,
+    CONF_API_KEY,
+    CONF_CERTS,
+    CONF_HOST,
+    CONF_MODEL,
+    CONF_RECORD_PRINTS,
+    CONF_SERIAL,
+    CONF_URL,
+    CONF_VENDOR,
+    DEFAULT_URL,
+    SUBENTRY_PRINTER,
+    VENDOR_BAMBU,
+)
 
 KEY = "spk_geheimer_testschluessel_0815"
+
+# Der Server lehnt jedes unbekannte Feld mit 422 ab, die Fake-Version auch
+ANMELDEN_KEYS = {"serial", "name", "model", "firmware"}
+STATE_KEYS = {"print", "info", "prev_gcode_state", "started_at", "connection", "record"}
+BETRIEB_KEYS = {"integration_version", "ha_version", "printers"}
+BETRIEB_DRUCKER_KEYS = {"vendor", "model", "firmware", "connected", "error", "counters"}
 
 
 def make_spool(n: int, **extra: Any) -> dict[str, Any]:
@@ -108,6 +130,23 @@ class FakeSpooly:
         self.lan_error: tuple[int, str] | None = None
         self.lan_answer: dict[str, Any] = {"ergebnis": "gebucht", "grund": None}
         self.lan_queries: list[dict[str, str]] = []
+        # Home Assistant liest Bambu-Drucker selbst: Bodies je Seriennummer, Anmeldungen, Abmeldungen, Betriebsdaten
+        self.states: dict[str, list[dict[str, Any]]] = {}
+        self.registered: list[dict[str, Any]] = []
+        self.removed: list[str] = []
+        self.diagnostics_bodies: list[dict[str, Any]] = []
+        # True für jede Antwort, oder eine Liste: je Antwort der nächste Wert, danach False
+        self.need_full: bool | list[bool] = False
+        # (Status, Fehlercode, Header) nur für /state, DELETE und Anmeldung einzeln einstellbar
+        self.state_error: tuple[int, str, dict[str, str]] | None = None
+        self.delete_error: tuple[int, str] | None = None
+        self.register_error: tuple[int, str] | None = None
+        self.diagnostics_error: tuple[int, str] | None = None
+        # hält /state an, bis das Ereignis gesetzt ist, und zählt gleichzeitige Aufrufe
+        self.state_gate: asyncio.Event | None = None
+        self.state_exc: Exception | None = None
+        self.state_running = 0
+        self.state_max_running = 0
         self.spools: list[dict[str, Any]] = [make_spool(1)]
         self.archived: list[dict[str, Any]] = []
         self.slots: list[dict[str, Any]] = []
@@ -176,6 +215,8 @@ class FakeSpooly:
             status, code = self.lan_error
             body = {"detail": {"code": code, "message": "Fehler"}}
             return AiohttpClientMockResponse(method, url, status=status, json=body)
+        if path.startswith("/lan/capabilities") or path.startswith("/lan/diagnostics") or path.startswith("/lan/bambu/printers"):
+            return await self._lan_ha(method, url, path, data)
         if method != "GET":
             return self._write(method, url, path, data)
         if path == "/me":
@@ -214,6 +255,68 @@ class FakeSpooly:
         else:
             return AiohttpClientMockResponse(method, url, status=404, json={})
         return AiohttpClientMockResponse(method, url, json=body)
+
+    async def _lan_ha(self, method: str, url: Any, path: str, data: Any) -> AiohttpClientMockResponse:
+        """Die Routen für Drucker, die Home Assistant selbst liest. Streng wie der Server."""
+
+        def fail(status: int, code: str, headers: dict[str, str] | None = None) -> AiohttpClientMockResponse:
+            body = {"detail": {"code": code, "message": "Fehler"}}
+            return AiohttpClientMockResponse(method, url, status=status, json=body, headers=headers or {})
+
+        def ok(body: Any) -> AiohttpClientMockResponse:
+            return AiohttpClientMockResponse(method, url, json=body)
+
+        parts = path.strip("/").split("/")
+        if method == "GET" and path == "/lan/capabilities":
+            return ok({"vendors": {"bambu": {"enabled": True, "verified_models": ["X1C", "P1S"]}}})
+        if method == "POST" and path == "/lan/bambu/printers":
+            if not isinstance(data, dict) or set(data) != ANMELDEN_KEYS:
+                return fail(422, "invalid_input")
+            self.registered.append(data)
+            if self.register_error:
+                return fail(*self.register_error)
+            return ok({"printer_id": "prn-lan-1", "status": "neu"})
+        if method == "DELETE" and parts[:3] == ["lan", "bambu", "printers"] and len(parts) == 4:
+            self.removed.append(parts[3])
+            if self.delete_error:
+                return fail(*self.delete_error)
+            return ok({"ok": True})
+        if method == "POST" and path == "/lan/diagnostics":
+            if (
+                not isinstance(data, dict)
+                or set(data) != BETRIEB_KEYS
+                or not all(isinstance(p, dict) and set(p) == BETRIEB_DRUCKER_KEYS for p in data["printers"])
+                or not all(isinstance(v, int) for p in data["printers"] for v in p["counters"].values())
+            ):
+                return fail(422, "invalid_input")
+            self.diagnostics_bodies.append(data)
+            if self.diagnostics_error:
+                return fail(*self.diagnostics_error)
+            return ok({"ok": True})
+        if method == "POST" and parts[:3] == ["lan", "bambu", "printers"] and len(parts) == 5 and parts[4] == "state":
+            if (
+                not isinstance(data, dict)
+                or not set(data) <= STATE_KEYS
+                or ("record" in data and data["record"] is not True)
+                or data.get("connection", "ok") not in ("ok", "silent", "disconnected")
+            ):
+                return fail(422, "invalid_input")
+            self.states.setdefault(parts[3], []).append(data)
+            if self.state_exc:
+                raise self.state_exc
+            self.state_running += 1
+            self.state_max_running = max(self.state_max_running, self.state_running)
+            try:
+                if self.state_gate is not None:
+                    await self.state_gate.wait()
+            finally:
+                self.state_running -= 1
+            if self.state_error:
+                status, code, headers = self.state_error
+                return fail(status, code, headers)
+            need_full = self.need_full.pop(0) if isinstance(self.need_full, list) and self.need_full else self.need_full
+            return ok({"ok": True, "need_full": need_full is True})
+        return AiohttpClientMockResponse(method, url, status=404, json={})
 
     def _write(self, method: str, url: Any, path: str, data: Any) -> AiohttpClientMockResponse:
         if self.write_exc:
@@ -255,3 +358,50 @@ class FakeSpooly:
 
 def entry_data(api_key: str = KEY) -> dict[str, str]:
     return {CONF_API_KEY: api_key, CONF_URL: DEFAULT_URL}
+
+
+PRINTER_SERIAL = "01P00A000000001"
+PRINTER_HOST = "192.168.1.50"
+PRINTER_CODE = "geheim4711"
+PRINTER_CERT = "-----BEGIN CERTIFICATE-----\nGEHEIMESZERTIFIKAT\n-----END CERTIFICATE-----\n"
+
+
+def printer_sub(
+    serial: str = PRINTER_SERIAL, title: str = "X1C Keller", **extra: Any
+) -> ConfigSubentryData:
+    data = {
+        CONF_VENDOR: VENDOR_BAMBU,
+        CONF_SERIAL: serial,
+        CONF_HOST: PRINTER_HOST,
+        CONF_ACCESS_CODE: PRINTER_CODE,
+        CONF_MODEL: "X1C",
+        CONF_CERTS: [PRINTER_CERT],
+        CONF_RECORD_PRINTS: 0,
+    }
+    data.update(extra)
+    return ConfigSubentryData(data=data, subentry_type=SUBENTRY_PRINTER, title=title, unique_id=serial)
+
+
+class FakeLeser:
+    """Ersetzt den MQTT-Leser: kein Socket, die Rückrufe ruft der Test."""
+
+    instances: list[FakeLeser] = []
+    error: Exception | None = None
+
+    def __init__(self, ip, serial, code, certs, on_print, on_info, on_status) -> None:
+        if FakeLeser.error:
+            raise FakeLeser.error
+        self.ip, self.serial, self.code, self.certs = ip, serial, code, certs
+        self.on_print, self.on_info, self.on_status = on_print, on_info, on_status
+        self.started = self.stopped = False
+        self.pushalls: list[bool] = []
+        FakeLeser.instances.append(self)
+
+    def start(self) -> None:
+        self.started = True
+
+    def stop(self) -> None:
+        self.stopped = True
+
+    def pushall(self, sofort: bool = False) -> None:
+        self.pushalls.append(sofort)

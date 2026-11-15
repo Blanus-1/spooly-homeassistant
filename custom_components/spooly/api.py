@@ -55,6 +55,14 @@ class SpoolyRateLimitError(SpoolyError):
         self.retry_after = retry_after
 
 
+class SpoolyBusyError(SpoolyError):
+    """Spooly ist gerade nicht bereit (503), später noch einmal."""
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__(f"busy, retry after {retry_after}s")
+        self.retry_after = retry_after
+
+
 class SpoolyHttpError(SpoolyError):
     """Alle anderen Antworten ab 400, mit Status und Fehlercode von Spooly."""
 
@@ -129,6 +137,8 @@ class SpoolyClient:
                     raise SpoolyScopeError(code)
                 if resp.status == 429:
                     raise SpoolyRateLimitError(_retry_after(resp.headers.get("Retry-After")))
+                if resp.status == 503:
+                    raise SpoolyBusyError(_retry_after(resp.headers.get("Retry-After")))
                 raise SpoolyHttpError(resp.status, code)
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             raise SpoolyConnectionError(type(err).__name__) from err
@@ -210,3 +220,22 @@ class SpoolyClient:
 
     async def lan_bambu_not_found(self, job_id: str) -> None:
         await self._request("POST", f"/lan/bambu/jobs/{quote(job_id, safe='')}/not-found")
+
+    # Bambu-Drucker, die Home Assistant selbst im Heimnetz liest
+    async def get_lan_capabilities(self) -> dict[str, Any]:
+        return await self._get("/lan/capabilities")
+
+    async def register_bambu_printer(
+        self, serial: str, name: str, model: str | None, firmware: str | None
+    ) -> dict[str, Any]:
+        body = {"serial": serial, "name": name, "model": model, "firmware": firmware}
+        return await self._request("POST", "/lan/bambu/printers", body=body)
+
+    async def remove_bambu_printer(self, serial: str) -> None:
+        await self._request("DELETE", f"/lan/bambu/printers/{quote(serial, safe='')}")
+
+    async def send_bambu_state(self, serial: str, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", f"/lan/bambu/printers/{quote(serial, safe='')}/state", body=body)
+
+    async def send_lan_diagnostics(self, body: dict[str, Any]) -> None:
+        await self._request("POST", "/lan/diagnostics", body=body)

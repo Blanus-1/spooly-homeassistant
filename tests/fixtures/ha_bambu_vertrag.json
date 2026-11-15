@@ -1,0 +1,99 @@
+{
+  "anmelden": {
+    "serial": "01P00A000000001",
+    "name": "X1C Keller",
+    "model": "X1C",
+    "firmware": "01.08.02.00"
+  },
+  "stand_voll": {
+    "print": {
+      "gcode_state": "RUNNING",
+      "gcode_file": "/data/Metadata/plate_1.gcode",
+      "subtask_name": "Testdruck",
+      "task_id": "1186081140",
+      "print_type": "local",
+      "mc_percent": 12,
+      "mc_remaining_time": 95,
+      "layer_num": 14,
+      "stg_cur": 0,
+      "mapping": [0, 65535, 1],
+      "ams": {
+        "tray_now": "0",
+        "ams": [
+          {
+            "id": "0",
+            "tray": [
+              {"id": "0", "tray_type": "PLA", "tray_color": "FFFFFFFF", "remain": 80},
+              {"id": "1", "tray_type": "PLA", "tray_color": "000000FF", "remain": 55}
+            ]
+          }
+        ]
+      },
+      "ipcam": {"ipcam_record": "enable", "resolution": "1080p"}
+    },
+    "info": null,
+    "prev_gcode_state": "PREPARE",
+    "started_at": 1763190000.0,
+    "connection": "ok"
+  },
+  "stand_mitschnitt": {
+    "print": {
+      "gcode_state": "RUNNING",
+      "gcode_file": "/data/Metadata/plate_1.gcode",
+      "subtask_name": "Testdruck",
+      "task_id": "1186081140",
+      "print_type": "local",
+      "mc_percent": 12,
+      "mc_remaining_time": 95,
+      "layer_num": 14,
+      "stg_cur": 0,
+      "mapping": [0, 65535, 1],
+      "ams": {
+        "tray_now": "0",
+        "ams": [
+          {
+            "id": "0",
+            "tray": [
+              {"id": "0", "tray_type": "PLA", "tray_color": "FFFFFFFF", "remain": 80},
+              {"id": "1", "tray_type": "PLA", "tray_color": "000000FF", "remain": 55}
+            ]
+          }
+        ]
+      },
+      "ipcam": {"ipcam_record": "enable", "resolution": "1080p"}
+    },
+    "info": null,
+    "prev_gcode_state": "PREPARE",
+    "started_at": 1763190000.0,
+    "connection": "ok",
+    "record": true
+  },
+  "herzschlag": {
+    "print": null,
+    "info": null,
+    "prev_gcode_state": "IDLE",
+    "started_at": null,
+    "connection": "ok"
+  },
+  "still": {
+    "print": null,
+    "info": null,
+    "prev_gcode_state": "RUNNING",
+    "started_at": 1763190000.0,
+    "connection": "silent"
+  },
+  "betriebsdaten": {
+    "integration_version": "0.4.0",
+    "ha_version": "2026.11.2",
+    "printers": [
+      {
+        "vendor": "bambu",
+        "model": "X1C",
+        "firmware": "01.08.02.00",
+        "connected": true,
+        "error": null,
+        "counters": {"messages": 10, "sent": 3, "failed": 0, "reconnects": 1}
+      }
+    ]
+  }
+}

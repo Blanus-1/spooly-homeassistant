@@ -6,6 +6,7 @@ Nur lesen, der Drucker wird nie gesteuert. Ein Fehler hier darf die Sensoren nie
 from __future__ import annotations
 
 from datetime import datetime
+from functools import partial
 import logging
 import time
 from typing import Any
@@ -15,7 +16,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .api import SpoolyApiDisabledError, SpoolyClient, SpoolyError, SpoolyHttpError, SpoolyScopeError
-from .const import CONF_LOCAL_BAMBU
+from .const import CONF_ACCESS_CODE, CONF_CERTS, CONF_HOST, CONF_LOCAL_BAMBU, CONF_SERIAL
+from .drucker import bambu_subentries
 from .lokal.bambu_datei import FOUND, NOT_FOUND, Result, read_printer
 from .lokal.ftps import reachable
 
@@ -25,6 +27,8 @@ MAX_TRIES = 3
 KEEP_IDS = 500
 # nach so vielen Sekunden beginnt ein Lauf keinen neuen Auftrag mehr
 BUDGET = 90
+# so nennt der Server Drucker, die Home Assistant selbst liest: ohne Adresse und ohne Zugangscode
+QUELLE_HA = "home_assistant"
 
 
 class LocalSync:
@@ -42,7 +46,9 @@ class LocalSync:
         self._done: set[str] = set()
 
     async def async_run(self, _now: datetime | None = None) -> None:
-        if self._running or self._blocked or not self._entry.options.get(CONF_LOCAL_BAMBU):
+        if self._running or self._blocked:
+            return
+        if not (self._entry.options.get(CONF_LOCAL_BAMBU) or bambu_subentries(self._entry)):
             return
         self._running = True
         try:
@@ -78,38 +84,55 @@ class LocalSync:
         # Erst anklopfen: ein ausgeschalteter Drucker kostet so weder einen Versuch noch eine Anfrage bei Bambu,
         # und sein Druck wird gelesen, sobald er wieder an ist.
         up = set()
+        own = self._own(data)
         for printer in data.get("drucker") or []:
             mine = [j for j in jobs if j.get("serial") == printer["serial"]]
             if not mine:
                 continue
-            if printer.get("ip") and await self._hass.async_add_executor_job(reachable, printer["ip"]):
+            ip = own[printer["serial"]][CONF_HOST] if printer["serial"] in own else printer.get("ip")
+            if ip and await self._hass.async_add_executor_job(reachable, ip):
                 up.add(printer["serial"])
             else:
                 for job in mine:
-                    self._note(job["id"], "printer_offline" if printer.get("ip") else "no_address")
+                    self._note(job["id"], "printer_offline" if ip else "no_address")
         if not up:
             return
-        # erst jetzt mit Zugangscodes, sonst fragt Spooly alle 5 Minuten bei Bambu nach
-        data = await self._client.get_lan_bambu_jobs(codes=True)
-        jobs = self._open(data)
+        if not up <= own.keys():
+            # erst jetzt mit Zugangscodes, sonst fragt Spooly alle 5 Minuten bei Bambu nach
+            data = await self._client.get_lan_bambu_jobs(codes=True)
+            jobs = self._open(data)
         deadline = time.monotonic() + BUDGET
         for printer in data.get("drucker") or []:
             mine = [j for j in jobs if j.get("serial") == printer["serial"]]
-            if not mine or printer["serial"] not in up or not printer.get("ip"):
+            if not mine or printer["serial"] not in up:
                 continue
             # der Zugangscode bleibt in dieser Schleife, er wird weder gespeichert noch geloggt
-            if not printer.get("zugangscode"):
+            eigen = own.get(printer["serial"])
+            ip = eigen[CONF_HOST] if eigen else printer.get("ip")
+            code = eigen[CONF_ACCESS_CODE] if eigen else printer.get("zugangscode")
+            if not ip:
+                continue
+            if not code:
                 # Spooly kam bei Bambu nicht an den Code: zählt als Versuch, sonst fragt jeder Takt neu bei Bambu
                 for job in mine:
                     self._note(job["id"], "no_code", count=True)
                 continue
             if time.monotonic() > deadline:
                 break
-            results = await self._hass.async_add_executor_job(
-                read_printer, printer["ip"], printer["zugangscode"], mine, deadline
-            )
+            # nur eigene Drucker haben gemerkte Zertifikate
+            read = partial(read_printer, certs=eigen.get(CONF_CERTS)) if eigen else read_printer
+            results = await self._hass.async_add_executor_job(read, ip, code, mine, deadline)
             for job_id, result in results.items():
                 await self._report(job_id, result)
+
+    def _own(self, data: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        """Drucker, die Home Assistant selbst liest: ihre Daten stehen im Unter-Eintrag, nicht beim Server."""
+        mine = {sub.data[CONF_SERIAL]: dict(sub.data) for sub in bambu_subentries(self._entry).values()}
+        return {
+            p["serial"]: mine[p["serial"]]
+            for p in data.get("drucker") or []
+            if p.get("quelle") == QUELLE_HA and p["serial"] in mine
+        }
 
     def _open(self, data: dict[str, Any]) -> list[dict[str, Any]]:
         return [j for j in data.get("jobs") or [] if j["id"] not in self._done]

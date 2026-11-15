@@ -23,6 +23,7 @@ from .api import (
     SpoolyRateLimitError,
 )
 from .const import DOMAIN, UPDATE_INTERVAL
+from .drucker import LanManager
 from .lokal_abgleich import LocalSync
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,6 +68,7 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
         )
         self.client = client
         self.local = LocalSync(hass, entry, client)
+        self.lan = LanManager(hass, entry, client)
         self.hub_device_id = ""
         self._duplicate_slots: set[str] = set()
 
