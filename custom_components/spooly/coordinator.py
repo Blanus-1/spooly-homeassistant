@@ -54,6 +54,11 @@ class SpoolyData:
     maint_printers: dict[str, dict[str, Any]] = field(default_factory=dict)
     statistics: dict[str, Any] = field(default_factory=dict)
 
+    @property
+    def free(self) -> bool:
+        """Konto ohne Pro: Spooly antwortet nur auf /me, die Drucker im Heimnetz laufen trotzdem."""
+        return self.me.get("account") == "free"
+
 
 class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
     config_entry: SpoolyConfigEntry
@@ -75,6 +80,9 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
     async def _async_update_data(self) -> SpoolyData:
         try:
             me = await self.client.get_me()
+            if me.get("account") == "free":
+                # alles außer /me antwortet ohne Pro mit 403
+                return SpoolyData(me=me)
             spools = await self.client.get_spools()
             slots = await self.client.get_slots()
             maintenance = await self.client.get_maintenance()

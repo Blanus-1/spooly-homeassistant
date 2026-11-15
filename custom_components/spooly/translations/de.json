@@ -197,6 +197,7 @@
         "entry_not_loaded": "Die Spooly-Integration ist gerade nicht geladen.",
         "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung.",
         "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll.",
+        "reauth_needed": "Home Assistant muss sich für das Mitlesen neu bei Spooly anmelden. Die Anmeldung öffnet sich unter Geräte & Dienste, danach kannst du den Drucker hinzufügen.",
         "already_configured": "Dieser Drucker ist schon eingerichtet."
       },
       "create_entry": {
@@ -253,7 +254,8 @@
           "not_enabled": "Drucker im Heimnetz sind für dein Konto noch nicht freigeschaltet. Spooly gibt jeden Hersteller erst frei, wenn er an einem echten Drucker getestet ist.",
           "entry_not_loaded": "Die Spooly-Integration ist gerade nicht geladen.",
           "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung.",
-          "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll."
+          "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll.",
+          "reauth_needed": "Home Assistant muss sich für das Mitlesen neu bei Spooly anmelden. Die Anmeldung öffnet sich unter Geräte & Dienste, danach kannst du den Drucker hinzufügen."
         }
       }
     }
@@ -315,7 +317,7 @@
   },
   "exceptions": {
     "pro_expired": {
-      "message": "Spooly Pro ist abgelaufen. Die Werte bleiben stehen und kommen wieder, sobald Pro aktiv ist."
+      "message": "Dafür brauchst du Spooly Pro. Das Mitlesen deiner Drucker läuft weiter."
     },
     "api_disabled": {
       "message": "Die Schnittstelle ist für dein Spooly-Konto nicht freigeschaltet."

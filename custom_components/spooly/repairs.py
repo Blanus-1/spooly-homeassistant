@@ -99,6 +99,8 @@ class PrinterRemovedFlow(RepairsFlow):
             return self.async_abort(reason="entry_not_loaded")
         coordinator = entry.runtime_data
         fehler = await anmelden(coordinator.client, sub.data[CONF_SERIAL], sub.title, sub.data.get(CONF_MODEL), None)
+        if fehler == "reauth_needed":
+            entry.async_start_reauth(self.hass)
         if fehler:
             return self.async_abort(reason=fehler, description_placeholders={"name": sub.title})
         await coordinator.lan.async_restart(self._subentry_id)

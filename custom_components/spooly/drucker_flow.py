@@ -31,6 +31,7 @@ from .api import (
     SpoolyConnectionError,
     SpoolyError,
     SpoolyHttpError,
+    SpoolyScopeError,
 )
 from .const import (
     CONF_ACCESS_CODE,
@@ -67,6 +68,9 @@ async def anmelden(client: SpoolyClient, serial: str, name: str, model: str | No
         await client.register_bambu_printer(serial, name, model, firmware)
     except SpoolyApiDisabledError:
         return "not_enabled"
+    except SpoolyScopeError:
+        # die Verbindung hat das Recht Mitlesen nicht, die neue Anmeldung bringt es
+        return "reauth_needed"
     except SpoolyHttpError as err:
         if err.status == 409 and err.code in ("cloud_active", "printer_limit"):
             return err.code
@@ -134,6 +138,11 @@ class PrinterSubentryFlow(ConfigSubentryFlow):
             return abbruch
         if user_input is not None:
             return await self.async_step_search()
+        entry = self._get_entry()
+        # ältere Server melden can_follow nicht: dann gilt das Recht als da
+        if entry.runtime_data.data.me.get("can_follow", True) is False:
+            entry.async_start_reauth(self.hass)
+            return self.async_abort(reason="reauth_needed")
         try:
             bambu = ((await self._client.get_lan_capabilities()).get("vendors") or {}).get("bambu") or {}
         except SpoolyHttpError as err:
@@ -391,6 +400,8 @@ class PrinterSubentryFlow(ConfigSubentryFlow):
             worte = await self._worte()
             zeige = self._zeige_ergebnis if schritt == "result" else self._zeige_mitschnitt
             return zeige(worte, {"base": "cannot_connect"})
+        if fehler == "reauth_needed":
+            self._get_entry().async_start_reauth(self.hass)
         if fehler:
             return self.async_abort(reason=fehler, description_placeholders={"name": self._name})
         return self.async_create_entry(

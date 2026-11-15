@@ -127,7 +127,11 @@ class FakeSpooly:
             "key_kind": "home_assistant",
             "account_id": "acc-1",
             "currency": "EUR",
+            # darf die Verbindung Drucker mitlesen (ältere Server liefern das Feld nicht)
+            "can_follow": True,
         }
+        # Konto ohne Pro: /me meldet "free", alles außer /me und /lan/ antwortet mit 403 pro_expired
+        self.free = False
         # lokale Bambu-Drucke: Antwort von /lan/bambu/jobs (mit codes=true kommen die Zugangscodes), Fehler nur für /lan/
         self.lan: dict[str, Any] = {"drucker": [], "jobs": [], "hinweis": None}
         self.lan_error: tuple[int, str] | None = None
@@ -219,12 +223,15 @@ class FakeSpooly:
             status, code = self.lan_error
             body = {"detail": {"code": code, "message": "Fehler"}}
             return AiohttpClientMockResponse(method, url, status=status, json=body)
+        if self.free and path != "/me" and not path.startswith("/lan/"):
+            body = {"detail": {"code": "pro_expired", "message": "Fehler"}}
+            return AiohttpClientMockResponse(method, url, status=403, json=body)
         if path.startswith("/lan/capabilities") or path.startswith("/lan/diagnostics") or path.startswith("/lan/bambu/printers"):
             return await self._lan_ha(method, url, path, data)
         if method != "GET":
             return self._write(method, url, path, data)
         if path == "/me":
-            body = self.me
+            body = {**self.me, "account": "free"} if self.free else self.me
         elif path == "/lan/bambu/jobs":
             self.lan_queries.append(dict(url.query))
             codes = url.query.get("codes") == "true"

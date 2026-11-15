@@ -274,6 +274,11 @@ class MonthGramsSensor(SpoolyEntity, SensorEntity):
         self._attr_device_info = hub_device(entry)
 
     @property
+    def available(self) -> bool:
+        # ohne Pro gibt es keine Statistik
+        return super().available and not self.coordinator.data.free
+
+    @property
     def native_value(self) -> float | None:
         return self.coordinator.data.statistics.get("grams")
 
@@ -288,6 +293,10 @@ class StockValueSensor(SpoolyEntity, SensorEntity):
         entry = coordinator.config_entry
         self._attr_unique_id = f"{entry.entry_id}_stock_value"
         self._attr_device_info = hub_device(entry)
+
+    @property
+    def available(self) -> bool:
+        return super().available and not self.coordinator.data.free
 
     @property
     def native_value(self) -> float | None:

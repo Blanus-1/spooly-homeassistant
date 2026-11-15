@@ -197,6 +197,7 @@
         "entry_not_loaded": "The Spooly integration is not loaded right now.",
         "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
         "unknown": "Spooly answered unexpectedly. Details are in the log.",
+        "reauth_needed": "Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
         "already_configured": "This printer is already set up."
       },
       "create_entry": {
@@ -253,7 +254,8 @@
           "not_enabled": "Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
           "entry_not_loaded": "The Spooly integration is not loaded right now.",
           "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
-          "unknown": "Spooly answered unexpectedly. Details are in the log."
+          "unknown": "Spooly answered unexpectedly. Details are in the log.",
+          "reauth_needed": "Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer."
         }
       }
     }
@@ -315,7 +317,7 @@
   },
   "exceptions": {
     "pro_expired": {
-      "message": "Spooly Pro has expired. Values stay as they are and return once Pro is active."
+      "message": "This needs Spooly Pro. Reading your printers keeps working."
     },
     "api_disabled": {
       "message": "The API is not enabled for your Spooly account."

@@ -22,7 +22,7 @@ CONF_CERTS = "certs"
 CONF_RECORD_PRINTS = "record_prints"
 VENDOR_BAMBU = "bambu"
 
-VERSION = "0.4.0b2"
+VERSION = "0.4.0b3"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 
