@@ -1,6 +1,6 @@
 """Klipper-Drucker im Heimnetz finden: Moonraker meldet sich per mDNS als _moonraker._tcp.
 
-Nur zuhören über die gemeinsame Instanz von Home Assistant. Alles aus dem Netz ist unbeglaubigt und wird geprüft
+Nur zuhören, die zeroconf-Instanz kommt vom Aufrufer. Alles aus dem Netz ist unbeglaubigt und wird geprüft
 und begrenzt.
 """
 
@@ -8,11 +8,8 @@ from __future__ import annotations
 
 import asyncio
 
-from zeroconf import IPVersion, ServiceStateChange
+from zeroconf import IPVersion, ServiceStateChange, Zeroconf
 from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo
-
-from homeassistant.components.zeroconf import async_get_async_instance
-from homeassistant.core import HomeAssistant
 
 from .ftps import lan_address
 
@@ -23,9 +20,8 @@ MAX_NAME = 80
 AUFLOESEN = 2000
 
 
-async def suche(hass: HomeAssistant, dauer: float = 3.0) -> list[dict]:
+async def suche(zc: Zeroconf, dauer: float = 3.0) -> list[dict]:
     """Hört dauer Sekunden zu und gibt {"name", "host", "port"} je gefundenem Drucker zurück, je Adresse einmal."""
-    zc = (await async_get_async_instance(hass)).zeroconf
     namen: list[str] = []
 
     def gehoert(*, name: str, state_change: ServiceStateChange, **_: object) -> None:

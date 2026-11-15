@@ -11,6 +11,7 @@ from typing import Any
 
 import voluptuous as vol
 
+from homeassistant.components.zeroconf import async_get_async_instance
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SubentryFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -109,7 +110,9 @@ class KlipperSchritte:
 
     async def _klipper_suche(self) -> list[dict[str, Any]]:
         try:
-            funde = await klipper_suche.suche(self.hass)
+            # die gemeinsame Instanz von Home Assistant, kein zweiter mDNS-Dienst
+            zc = (await async_get_async_instance(self.hass)).zeroconf
+            funde = await klipper_suche.suche(zc)
         except Exception as err:  # noqa: BLE001 - eine misslungene Suche heißt nur: nichts gefunden
             _LOGGER.debug("Printer search failed: %s", type(err).__name__)
             return []

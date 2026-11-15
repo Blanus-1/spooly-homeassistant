@@ -26,6 +26,7 @@ from .test_klipper_drucker import setup as setup_klipper
 from .test_repairs import check_abort, issue_of, open_fix
 
 SUCHE = "custom_components.spooly.lokal.klipper_suche.suche"
+INSTANZ = "custom_components.spooly.drucker_flow_klipper.async_get_async_instance"
 VERTRAG = json.loads((Path(__file__).parent / "fixtures" / "ha_klipper_vertrag.json").read_text(encoding="utf-8"))
 U1 = VERTRAG["faelle"]["u1_mehrfarb"]
 FIRMWARE = U1["anmelden"]["firmware"]
@@ -48,7 +49,8 @@ def netz(aioclient_mock: AiohttpClientMocker):
     """Moonraker ist eine Attrappe, die Suche im Netz ersetzt ein Patch."""
     moon = FakeMoonraker(aioclient_mock, U1)
     suche = AsyncMock(name="suche", return_value=[FUND])
-    with patch(SUCHE, suche):
+    instanz = AsyncMock(return_value=SimpleNamespace(zeroconf=object()))
+    with patch(SUCHE, suche), patch(INSTANZ, instanz):
         yield SimpleNamespace(moon=moon, suche=suche)
 
 
@@ -664,13 +666,8 @@ class FakeInfo:
 
 
 async def test_search_keeps_only_home_network_printers() -> None:
-    mit = {
-        "async_get_async_instance": AsyncMock(return_value=SimpleNamespace(zeroconf=object())),
-        "AsyncServiceBrowser": FakeBrowser,
-        "AsyncServiceInfo": FakeInfo,
-    }
-    with patch.multiple(klipper_suche, **mit):
-        funde = await klipper_suche.suche(None, dauer=0)
+    with patch.multiple(klipper_suche, AsyncServiceBrowser=FakeBrowser, AsyncServiceInfo=FakeInfo):
+        funde = await klipper_suche.suche(object(), dauer=0)
     # entfernte, fremde, doppelte und unvollständige Dienste fallen weg, die Reihenfolge bleibt
     assert funde == [
         {"name": "voron", "host": "192.168.1.62", "port": 7125},
