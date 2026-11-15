@@ -175,20 +175,74 @@
           "data_description": {
             "access_code": "Eight characters. You find it on the printer's display in the network settings."
           }
+        },
+        "klipper_pick": {
+          "title": "Add printer",
+          "description": "Printers found: {count}. Which one do you want to add?",
+          "data": {
+            "printer": "Printer"
+          },
+          "data_description": {
+            "printer": "If your printer is not in the list, pick \"Enter address yourself\"."
+          }
+        },
+        "klipper_manual": {
+          "title": "Add printer",
+          "description": "{hint}Address and API key stay in Home Assistant. Spooly never receives them.",
+          "data": {
+            "host": "Address",
+            "port": "Port",
+            "api_key": "API key"
+          },
+          "data_description": {
+            "host": "Address or host name of the printer",
+            "port": "Moonraker listens on 7125 unless you changed it.",
+            "api_key": "Only needed if your printer asks for one. Most allow access from the home network without."
+          }
+        },
+        "klipper_result": {
+          "title": "Add printer",
+          "description": "Read once, everything is there.\n\n**{model}** ({status})\n\n- Firmware: {firmware}\n- Print heads: {heads}\n\nMulti-color units (MMU, AFC) are not detected by Spooly yet. Multi-color prints go to review in Spooly.",
+          "data": {
+            "name": "Name in Spooly"
+          }
+        },
+        "klipper_record": {
+          "title": "Will you help check?",
+          "description": "{model} is still beta in Spooly. A recording of the next 3 prints shows whether everything arrives correctly.\n\nIt contains the raw data of the printer, without API key and addresses. Spooly deletes it after 30 days. You can stop it at any time under Configure.",
+          "data": {
+            "record": "Recording"
+          }
+        },
+        "klipper_reconfigure": {
+          "title": "Reconnect printer",
+          "description": "Enter the new address and, if needed, the API key. Spooly reads the printer once to check it.\n\nAddress and API key stay in Home Assistant. Spooly never receives them.",
+          "data": {
+            "host": "Address",
+            "port": "Port",
+            "api_key": "API key"
+          },
+          "data_description": {
+            "port": "Moonraker listens on 7125 unless you changed it.",
+            "api_key": "Leave empty to keep the current key."
+          }
         }
       },
       "progress": {
         "search": "Spooly searches for Bambu printers in your network ...\n\nThis takes a few seconds.",
-        "check": "Spooly reads the printer once ..."
+        "check": "Spooly reads the printer once ...",
+        "klipper_search": "Spooly is searching your home network for Klipper printers ...\n\nThis takes a few seconds."
       },
       "error": {
         "wrong_code": "Access code wrong. Check the code on the printer's display and enter it again.",
         "cannot_reach": "Printer not reachable. No printer answers at this address. Is it switched on and in the same network as Home Assistant?",
         "no_data": "The printer is reachable but reports nothing. Is another program reading it? Close that program, then try again.",
+        "klipper_no_data": "The printer answers, but not like Moonraker. Are address and port correct?",
         "invalid_host": "This is not an address in your home network. Enter the IP address or the name of the printer.",
         "invalid_serial": "The serial number has 8 to 32 letters and digits.",
         "invalid_name": "The name needs 1 to 80 characters.",
-        "cannot_connect": "Spooly cannot be reached. Check the internet connection."
+        "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
+        "wrong_key": "The printer rejects the API key."
       },
       "abort": {
         "cloud_active": "{name} is connected to your Bambu account in Spooly. Spooly already reads it there, and Home Assistant supplies the missing grams by itself. It only runs entirely through Home Assistant in LAN mode. One way per printer: that way no print is counted twice.",
@@ -198,7 +252,9 @@
         "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
         "unknown": "Spooly answered unexpectedly. Details are in the log.",
         "reauth_needed": "Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
-        "already_configured": "This printer is already set up."
+        "already_configured": "This printer is already set up.",
+        "bridge_active": "This printer already runs through the Spooly bridge. A printer can only use one way.",
+        "klipper_cloud_active": "This printer already runs through your Creality account in Spooly."
       },
       "create_entry": {
         "default": "{name} has been added. It now appears in Spooly under Printers, with live display and material slots."
@@ -255,7 +311,9 @@
           "entry_not_loaded": "The Spooly integration is not loaded right now.",
           "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
           "unknown": "Spooly answered unexpectedly. Details are in the log.",
-          "reauth_needed": "Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer."
+          "reauth_needed": "Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
+          "bridge_active": "This printer already runs through the Spooly bridge. A printer can only use one way.",
+          "klipper_cloud_active": "This printer already runs through your Creality account in Spooly."
         }
       }
     }
@@ -547,7 +605,8 @@
     },
     "vendor": {
       "options": {
-        "bambu": "Bambu Lab"
+        "bambu": "Bambu Lab",
+        "klipper": "Klipper (Snapmaker U1 and others)"
       }
     },
     "record": {
@@ -566,7 +625,8 @@
         "with_ams": "{ams} AMS, {slots} slots",
         "without_ams": "No AMS, 1 spool",
         "manual": "Enter address yourself",
-        "printer": "Bambu printer"
+        "printer": "Bambu printer",
+        "no_klipper_found": "Spooly found no Klipper printer in your home network. Enter the address yourself."
       }
     }
   }

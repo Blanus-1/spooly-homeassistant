@@ -620,6 +620,7 @@ def test_texts_have_no_dashes_and_no_double_braces() -> None:
 
 def test_every_key_used_in_code_has_a_text() -> None:
     flow = (COMPONENT / "drucker_flow.py").read_text(encoding="utf-8")
+    klipper = (COMPONENT / "drucker_flow_klipper.py").read_text(encoding="utf-8")
     repairs = (COMPONENT / "repairs.py").read_text(encoding="utf-8")
     config = (COMPONENT / "config_flow.py").read_text(encoding="utf-8")
     printer = PRINTER_STRINGS
@@ -639,10 +640,10 @@ def test_every_key_used_in_code_has_a_text() -> None:
     assert errors - {"unknown"} <= set(printer["error"]), errors
     assert {"wrong_code", "cannot_reach", "no_data", "invalid_host", "invalid_serial", "invalid_name", "cannot_connect"} <= errors
 
-    assert set(re.findall(r'progress_action="(\w+)"', flow)) == set(printer["progress"])
+    assert set(re.findall(r'progress_action="(\w+)"', flow + klipper)) == set(printer["progress"])
 
-    for step in re.findall(r"async def async_step_(\w+)", flow):
-        if step in ("search", "check", "unknown", "update"):
+    for step in re.findall(r"async def async_step_(\w+)", flow + klipper):
+        if step in ("search", "check", "unknown", "update", "klipper_search", "klipper_check", "klipper_update"):
             continue  # Fortschritt, Abbruch oder ohne Anzeige
         assert step in printer["step"], step
     assert set(re.findall(r'menu_options=\["(\w+)", "(\w+)"\]', repairs)[0]) == set(issue["step"]["init"]["menu_options"])

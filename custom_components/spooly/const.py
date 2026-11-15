@@ -27,7 +27,14 @@ DEFAULT_MOONRAKER_PORT = 7125
 VENDOR_BAMBU = "bambu"
 VENDOR_KLIPPER = "klipper"
 
-VERSION = "0.4.0b3"
+# Dialog "Drucker hinzufügen": Felder, Auswahlwert, längster Name, so viele Drucke zeichnet Spooly bei einem Beta-Modell mit
+CONF_PRINTER = "printer"
+CONF_RECORD = "record"
+MANUAL = "manual"
+MAX_NAME = 80
+RECORD_PRINTS = 3
+
+VERSION = "0.5.0b1"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 

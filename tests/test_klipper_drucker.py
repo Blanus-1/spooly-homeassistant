@@ -398,7 +398,8 @@ async def test_readd_restarts_the_printer(hass: HomeAssistant, aioclient_mock) -
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert len(fake.klipper_registered) == 2 and len(bodies(fake)) == 2
+    # beim Einrichten, beim Wieder-Anmelden und beim Neustart danach
+    assert len(fake.klipper_registered) == 3 and len(bodies(fake)) == 2
     assert issue_of(hass, sid) is None
     assert conn(hass, entry, K).state == "reading"
 

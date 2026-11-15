@@ -175,20 +175,74 @@
           "data_description": {
             "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen."
           }
+        },
+        "klipper_pick": {
+          "title": "Drucker hinzufügen",
+          "description": "{count} Drucker gefunden. Wähl den, den du hinzufügst.",
+          "data": {
+            "printer": "Drucker"
+          },
+          "data_description": {
+            "printer": "Wenn dein Drucker nicht in der Liste steht, wähl „Adresse selbst eingeben“."
+          }
+        },
+        "klipper_manual": {
+          "title": "Drucker hinzufügen",
+          "description": "{hint}Adresse und API-Key bleiben in Home Assistant. Spooly bekommt sie nie.",
+          "data": {
+            "host": "Adresse",
+            "port": "Port",
+            "api_key": "API-Key"
+          },
+          "data_description": {
+            "host": "Adresse oder Hostname des Druckers",
+            "port": "Moonraker hört auf 7125, wenn du es nicht geändert hast.",
+            "api_key": "Nur nötig, wenn dein Drucker einen verlangt. Die meisten erlauben den Zugriff aus dem Heimnetz ohne."
+          }
+        },
+        "klipper_result": {
+          "title": "Drucker hinzufügen",
+          "description": "Einmal gelesen, alles da.\n\n**{model}** ({status})\n\n- Firmware: {firmware}\n- Druckköpfe: {heads}\n\nMehrfarb-Einheiten (MMU, AFC) erkennt Spooly noch nicht. Mehrfarbige Drucke landen in der Nachkontrolle.",
+          "data": {
+            "name": "Name in Spooly"
+          }
+        },
+        "klipper_record": {
+          "title": "Hilfst du beim Prüfen?",
+          "description": "{model} ist in Spooly noch Beta. Ein Mitschnitt der nächsten 3 Drucke zeigt, ob alles richtig ankommt.\n\nEr enthält die rohen Daten des Druckers, ohne API-Key und Adressen. Spooly löscht ihn nach 30 Tagen. Beenden kannst du ihn jederzeit unter Konfigurieren.",
+          "data": {
+            "record": "Mitschnitt"
+          }
+        },
+        "klipper_reconfigure": {
+          "title": "Drucker neu verbinden",
+          "description": "Gib die neue Adresse und, falls nötig, den API-Key ein. Spooly liest den Drucker einmal, um das zu prüfen.\n\nAdresse und API-Key bleiben in Home Assistant. Spooly bekommt sie nie.",
+          "data": {
+            "host": "Adresse",
+            "port": "Port",
+            "api_key": "API-Key"
+          },
+          "data_description": {
+            "port": "Moonraker hört auf 7125, wenn du es nicht geändert hast.",
+            "api_key": "Leer lassen, um den bisherigen Key zu behalten."
+          }
         }
       },
       "progress": {
         "search": "Spooly sucht Bambu-Drucker in deinem Netz …\n\nDas dauert ein paar Sekunden.",
-        "check": "Spooly liest den Drucker einmal …"
+        "check": "Spooly liest den Drucker einmal …",
+        "klipper_search": "Spooly sucht im Heimnetz nach Klipper-Druckern …\n\nDas dauert ein paar Sekunden."
       },
       "error": {
         "wrong_code": "Zugangscode falsch. Prüf den Code am Display des Druckers und gib ihn noch einmal ein.",
         "cannot_reach": "Drucker nicht erreichbar. Unter dieser Adresse antwortet kein Drucker. Ist er eingeschaltet und im selben Netz wie Home Assistant?",
         "no_data": "Der Drucker ist erreichbar, meldet aber nichts. Liest gerade ein anderes Programm mit? Schließ es und versuch es noch einmal.",
+        "klipper_no_data": "Der Drucker antwortet, aber nicht wie Moonraker. Stimmen Adresse und Port?",
         "invalid_host": "Das ist keine Adresse in deinem Heimnetz. Gib die IP-Adresse oder den Namen des Druckers ein.",
         "invalid_serial": "Die Seriennummer hat 8 bis 32 Buchstaben und Ziffern.",
         "invalid_name": "Der Name braucht 1 bis 80 Zeichen.",
-        "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung."
+        "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung.",
+        "wrong_key": "Der Drucker lehnt den API-Key ab."
       },
       "abort": {
         "cloud_active": "Der {name} ist in Spooly mit deinem Bambu-Konto verbunden. Spooly liest ihn dort schon, und die fehlenden Gramm liefert Home Assistant von selbst. Ganz über Home Assistant läuft er nur im LAN-Modus. Ein Weg je Drucker: so zählt kein Druck doppelt.",
@@ -198,7 +252,9 @@
         "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung.",
         "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll.",
         "reauth_needed": "Home Assistant muss sich für das Mitlesen neu bei Spooly anmelden. Die Anmeldung öffnet sich unter Geräte & Dienste, danach kannst du den Drucker hinzufügen.",
-        "already_configured": "Dieser Drucker ist schon eingerichtet."
+        "already_configured": "Dieser Drucker ist schon eingerichtet.",
+        "bridge_active": "Dieser Drucker läuft schon über die Spooly-Bridge. Ein Drucker kann nur über einen Weg laufen.",
+        "klipper_cloud_active": "Dieser Drucker läuft schon über dein Creality-Konto in Spooly."
       },
       "create_entry": {
         "default": "{name} ist hinzugefügt. Erscheint jetzt in Spooly unter Drucker, mit Live-Anzeige und Materialplätzen."
@@ -255,7 +311,9 @@
           "entry_not_loaded": "Die Spooly-Integration ist gerade nicht geladen.",
           "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung.",
           "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll.",
-          "reauth_needed": "Home Assistant muss sich für das Mitlesen neu bei Spooly anmelden. Die Anmeldung öffnet sich unter Geräte & Dienste, danach kannst du den Drucker hinzufügen."
+          "reauth_needed": "Home Assistant muss sich für das Mitlesen neu bei Spooly anmelden. Die Anmeldung öffnet sich unter Geräte & Dienste, danach kannst du den Drucker hinzufügen.",
+          "bridge_active": "Dieser Drucker läuft schon über die Spooly-Bridge. Ein Drucker kann nur über einen Weg laufen.",
+          "klipper_cloud_active": "Dieser Drucker läuft schon über dein Creality-Konto in Spooly."
         }
       }
     }
@@ -547,7 +605,8 @@
     },
     "vendor": {
       "options": {
-        "bambu": "Bambu Lab"
+        "bambu": "Bambu Lab",
+        "klipper": "Klipper (Snapmaker U1 und andere)"
       }
     },
     "record": {
@@ -566,7 +625,8 @@
         "with_ams": "{ams} AMS, {slots} Plätze",
         "without_ams": "Ohne AMS, 1 Spule",
         "manual": "Adresse selbst eingeben",
-        "printer": "Bambu-Drucker"
+        "printer": "Bambu-Drucker",
+        "no_klipper_found": "Spooly hat keinen Klipper-Drucker im Heimnetz gefunden. Gib die Adresse selbst ein."
       }
     }
   }

@@ -13,15 +13,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntryState, ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.const import CONF_NAME
-from homeassistant.helpers.selector import (
-    SelectOptionDict,
-    SelectSelector,
-    SelectSelectorConfig,
-    SelectSelectorMode,
-    TextSelector,
-    TextSelectorConfig,
-    TextSelectorType,
-)
+from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 from homeassistant.helpers.translation import async_get_translations
 
 from .api import (
@@ -38,12 +30,20 @@ from .const import (
     CONF_CERTS,
     CONF_HOST,
     CONF_MODEL,
+    CONF_PRINTER,
+    CONF_RECORD,
     CONF_RECORD_PRINTS,
     CONF_SERIAL,
     CONF_VENDOR,
     DOMAIN,
+    MANUAL,
+    MAX_NAME,
+    RECORD_PRINTS,
     VENDOR_BAMBU,
+    VENDOR_KLIPPER,
 )
+from .drucker_flow_klipper import PASSWORD, KlipperSchritte
+from .lan_manager import vendor_von
 from .lokal.bambu_mqtt import SERIAL, CodeFalsch, KeineDaten, NichtErreichbar, ZertifikatAnders, einmal_lesen
 from .lokal.bambu_stand import IM_DRUCK, zusammenfassung
 from .lokal.bambu_suche import suche
@@ -51,15 +51,7 @@ from .lokal.tls import aufloesen
 
 _LOGGER = logging.getLogger(__name__)
 
-CONF_PRINTER = "printer"
-CONF_RECORD = "record"
-MANUAL = "manual"
-MAX_NAME = 80
-# so viele Drucke zeichnet Spooly bei einem Beta-Modell mit
-RECORD_PRINTS = 3
 BEREIT = ("IDLE", "FINISH", "FAILED")
-
-PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 async def anmelden(client: SpoolyClient, serial: str, name: str, model: str | None, firmware: str | None) -> str | None:
@@ -84,7 +76,7 @@ async def anmelden(client: SpoolyClient, serial: str, name: str, model: str | No
     return None
 
 
-class PrinterSubentryFlow(ConfigSubentryFlow):
+class PrinterSubentryFlow(KlipperSchritte, ConfigSubentryFlow):
     """Ein Drucker als Unter-Eintrag, neu oder neu verbunden (Adresse, Code, Zertifikat)."""
 
     def __init__(self) -> None:
@@ -137,6 +129,8 @@ class PrinterSubentryFlow(ConfigSubentryFlow):
         if abbruch := self._nicht_geladen():
             return abbruch
         if user_input is not None:
+            if user_input[CONF_VENDOR] == VENDOR_KLIPPER:
+                return await self.async_step_klipper_search()
             return await self.async_step_search()
         entry = self._get_entry()
         # ältere Server melden can_follow nicht: dann gilt das Recht als da
@@ -144,7 +138,7 @@ class PrinterSubentryFlow(ConfigSubentryFlow):
             entry.async_start_reauth(self.hass)
             return self.async_abort(reason="reauth_needed")
         try:
-            bambu = ((await self._client.get_lan_capabilities()).get("vendors") or {}).get("bambu") or {}
+            vendors = (await self._client.get_lan_capabilities()).get("vendors") or {}
         except SpoolyHttpError as err:
             if err.status == 404:
                 # ein älterer Server kennt Drucker im Heimnetz noch nicht
@@ -158,23 +152,26 @@ class PrinterSubentryFlow(ConfigSubentryFlow):
         except SpoolyError as err:
             _LOGGER.warning("Spooly did not answer the capabilities (%s)", type(err).__name__)
             return self.async_abort(reason="unknown")
-        if bambu.get("enabled") is not True:
+        # ein älterer Server kennt Klipper nicht: dann ist es aus
+        an = [v for v in (VENDOR_BAMBU, VENDOR_KLIPPER) if (vendors.get(v) or {}).get("enabled") is True]
+        if not an:
             return self.async_abort(reason="not_enabled")
-        self._verified = [m for m in bambu.get("verified_models") or [] if isinstance(m, str)]
-        schritt = "user" if self._verified else "user_beta"
+        modelle = {v: [m for m in (vendors[v].get("verified_models") or []) if isinstance(m, str)] for v in an}
+        self._verified = modelle.get(VENDOR_BAMBU, [])
+        self._verified_klipper = tuple(modelle.get(VENDOR_KLIPPER, []))
+        geprueft = [m for liste in modelle.values() for m in liste]
+        schritt = "user" if geprueft else "user_beta"
         schema = vol.Schema(
             {
-                vol.Required(CONF_VENDOR, default=VENDOR_BAMBU): SelectSelector(
-                    SelectSelectorConfig(
-                        options=[VENDOR_BAMBU], mode=SelectSelectorMode.LIST, translation_key=CONF_VENDOR
-                    )
+                vol.Required(CONF_VENDOR, default=an[0]): SelectSelector(
+                    SelectSelectorConfig(options=an, mode=SelectSelectorMode.LIST, translation_key=CONF_VENDOR)
                 )
             }
         )
         return self.async_show_form(
             step_id=schritt,
             data_schema=schema,
-            description_placeholders={"models": ", ".join(self._verified)},
+            description_placeholders={"models": ", ".join(geprueft)},
         )
 
     # Suche
@@ -367,7 +364,9 @@ class PrinterSubentryFlow(ConfigSubentryFlow):
 
     # Mitschnitt, nur bei Beta
 
-    def _zeige_mitschnitt(self, worte: dict[str, str], fehler: dict[str, str]) -> SubentryFlowResult:
+    def _zeige_mitschnitt(
+        self, worte: dict[str, str], fehler: dict[str, str], schritt: str = "record"
+    ) -> SubentryFlowResult:
         # ohne Vorauswahl: ohne Antwort geht es nicht weiter
         schema = vol.Schema(
             {
@@ -379,7 +378,7 @@ class PrinterSubentryFlow(ConfigSubentryFlow):
             }
         )
         return self.async_show_form(
-            step_id="record",
+            step_id=schritt,
             data_schema=schema,
             description_placeholders={"model": self._model or worte["printer"]},
             errors=fehler,
@@ -425,6 +424,8 @@ class PrinterSubentryFlow(ConfigSubentryFlow):
         if abbruch := self._nicht_geladen():
             return abbruch
         sub = self._get_reconfigure_subentry()
+        if vendor_von(sub) == VENDOR_KLIPPER:
+            return await self.async_step_klipper_reconfigure()
         self._serial = sub.data[CONF_SERIAL]
         self._formular = "reconfigure"
         fehler: dict[str, str] = {}
