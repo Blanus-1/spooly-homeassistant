@@ -95,9 +95,10 @@ async def test_secrets_stay_at_home(
     link.exc = aiohttp.ClientConnectionError(f"kein Weg zu {PRUSA_HOST}")
     await tick(hass, freezer, 300)
     link.exc = None
+    # vor dem Sprung ans Druckende: die Anmeldung der Test-Sitzung gilt nur eine halbe Stunde
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
     await bis_zum_ende(hass, freezer, link)
     await entry.runtime_data.lan.async_send_operating_data()
-    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
 
     gesendet = [fake.prusa_registered, fake.prusa_states, fake.diagnostics_bodies]
     assert bodies(fake) and fake.prusa_registered[0]["hostname"] == "prusa-xl.lan"
