@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
-from .const import CONF_MODEL, CONF_SERIAL, DOMAIN
+from .const import CONF_MODEL, CONF_SERIAL, CONF_VENDOR, DOMAIN, VENDOR_BAMBU, VENDOR_KLIPPER
 from .drucker_flow import anmelden
 
 PREFIX = "printer_removed_"
@@ -98,6 +98,10 @@ class PrinterRemovedFlow(RepairsFlow):
         if entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
         coordinator = entry.runtime_data
+        if sub.data.get(CONF_VENDOR, VENDOR_BAMBU) == VENDOR_KLIPPER:
+            # der Neustart meldet den Drucker selbst wieder an, ein Grund für die Ablehnung steht am Sensor
+            await coordinator.lan.async_restart(self._subentry_id)
+            return self.async_create_entry(data={})
         fehler = await anmelden(coordinator.client, sub.data[CONF_SERIAL], sub.title, sub.data.get(CONF_MODEL), None)
         if fehler == "reauth_needed":
             entry.async_start_reauth(self.hass)

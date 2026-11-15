@@ -23,7 +23,7 @@ from .api import (
     SpoolyRateLimitError,
 )
 from .const import DOMAIN, UPDATE_INTERVAL
-from .drucker import LanManager
+from .lan_manager import LanManager
 from .lokal_abgleich import LocalSync
 
 _LOGGER = logging.getLogger(__name__)

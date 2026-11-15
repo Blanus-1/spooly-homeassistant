@@ -16,8 +16,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .api import SpoolyApiDisabledError, SpoolyClient, SpoolyError, SpoolyHttpError, SpoolyScopeError
-from .const import CONF_ACCESS_CODE, CONF_CERTS, CONF_HOST, CONF_LOCAL_BAMBU, CONF_SERIAL
-from .drucker import bambu_subentries
+from .const import CONF_ACCESS_CODE, CONF_CERTS, CONF_HOST, CONF_LOCAL_BAMBU, CONF_SERIAL, VENDOR_BAMBU
+from .lan_manager import drucker_subentries
 from .lokal.bambu_datei import FOUND, NOT_FOUND, Result, read_printer
 from .lokal.ftps import reachable
 
@@ -48,7 +48,7 @@ class LocalSync:
     async def async_run(self, _now: datetime | None = None) -> None:
         if self._running or self._blocked:
             return
-        if not (self._entry.options.get(CONF_LOCAL_BAMBU) or bambu_subentries(self._entry)):
+        if not (self._entry.options.get(CONF_LOCAL_BAMBU) or drucker_subentries(self._entry, VENDOR_BAMBU)):
             return
         self._running = True
         try:
@@ -127,7 +127,7 @@ class LocalSync:
 
     def _own(self, data: dict[str, Any]) -> dict[str, dict[str, Any]]:
         """Drucker, die Home Assistant selbst liest: ihre Daten stehen im Unter-Eintrag, nicht beim Server."""
-        mine = {sub.data[CONF_SERIAL]: dict(sub.data) for sub in bambu_subentries(self._entry).values()}
+        mine = {sub.data[CONF_SERIAL]: dict(sub.data) for sub in drucker_subentries(self._entry, VENDOR_BAMBU).values()}
         return {
             p["serial"]: mine[p["serial"]]
             for p in data.get("drucker") or []

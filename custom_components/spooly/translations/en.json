@@ -298,6 +298,7 @@
           "other_program": "Another program is reading along",
           "unreachable": "Unreachable",
           "wrong_code": "Access code wrong",
+          "wrong_key": "Wrong API key",
           "cert_changed": "Certificate changed",
           "removed": "Removed in Spooly",
           "blocked": "Not enabled"

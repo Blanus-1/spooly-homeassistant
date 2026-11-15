@@ -20,8 +20,8 @@ from homeassistant.helpers.typing import ConfigType
 from .api import SpoolyClient
 from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, UPDATE_INTERVAL
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
-from .drucker import async_remove_lan
 from .entity import device_ids, hub_device
+from .lan_manager import async_remove_lan
 from .oauth import SpoolyImplementation, origin, token_getter
 from .repairs import async_clear_issues, async_report_removed, async_sync_issues
 from .services import async_register_services

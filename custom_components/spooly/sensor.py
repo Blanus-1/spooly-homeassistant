@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
-from .drucker import STATUS, Drucker
+from .drucker import STATUS
 from .entity import (
     SpoolEntity,
     SpoolyEntity,
@@ -23,6 +23,7 @@ from .entity import (
     printer_device_id,
     track_new_entities,
 )
+from .lan_manager import LanDrucker
 
 PARALLEL_UPDATES = 0
 
@@ -41,7 +42,7 @@ async def async_setup_entry(
     track_new_entities(entry, async_add_entities, lambda d: d.maint_printers, PrintHoursSensor)
 
     @callback
-    def add_printer(subentry_id: str, drucker: Drucker) -> None:
+    def add_printer(subentry_id: str, drucker: LanDrucker) -> None:
         # mit dem Unter-Eintrag verschwinden Gerät und Sensor wieder
         async_add_entities([LanConnectionSensor(coordinator, drucker)], config_subentry_id=subentry_id)
 
@@ -317,11 +318,11 @@ class LanConnectionSensor(SensorEntity):
     _attr_options = list(STATUS)
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, coordinator: SpoolyCoordinator, drucker: Drucker) -> None:
+    def __init__(self, coordinator: SpoolyCoordinator, drucker: LanDrucker) -> None:
         self._drucker = drucker
-        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_lan_{drucker.serial}_connection"
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_lan_{drucker.kennung}_connection"
         self._attr_device_info = lan_device(coordinator, drucker)
-        self._bekannt = (drucker.model, drucker.firmware)
+        self._bekannt = (drucker.model, drucker.firmware, drucker.hersteller_name)
 
     @property
     def native_value(self) -> str:
@@ -330,16 +331,22 @@ class LanConnectionSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         left = self._drucker.record_left
-        return {"recording_prints_left": left} if left > 0 else {}
+        attrs: dict[str, Any] = {"recording_prints_left": left} if left > 0 else {}
+        # warum Spooly einen Klipper-Drucker nicht annimmt
+        if grund := getattr(self._drucker, "grund", None):
+            attrs["reason"] = grund
+        return attrs
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._drucker.add_listener(self._geaendert))
 
     @callback
     def _geaendert(self) -> None:
-        # Modell und Firmware sind oft erst nach dem Verbinden bekannt
-        jetzt = (self._drucker.model, self._drucker.firmware)
+        # Modell, Firmware und Hersteller sind oft erst nach dem Verbinden bekannt
+        jetzt = (self._drucker.model, self._drucker.firmware, self._drucker.hersteller_name)
         if jetzt != self._bekannt and self.device_entry:
             self._bekannt = jetzt
-            dr.async_get(self.hass).async_update_device(self.device_entry.id, model=jetzt[0], sw_version=jetzt[1])
+            dr.async_get(self.hass).async_update_device(
+                self.device_entry.id, model=jetzt[0], sw_version=jetzt[1], manufacturer=jetzt[2]
+            )
         self.async_write_ha_state()

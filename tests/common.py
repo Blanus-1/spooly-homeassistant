@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import re
 from typing import Any
 
@@ -22,6 +23,8 @@ from custom_components.spooly.const import (
     CONF_CERTS,
     CONF_HOST,
     CONF_MODEL,
+    CONF_PORT,
+    CONF_PRINTER_KEY,
     CONF_RECORD_PRINTS,
     CONF_SERIAL,
     CONF_URL,
@@ -29,6 +32,7 @@ from custom_components.spooly.const import (
     DEFAULT_URL,
     SUBENTRY_PRINTER,
     VENDOR_BAMBU,
+    VENDOR_KLIPPER,
 )
 
 KEY = "spk_geheimer_testschluessel_0815"
@@ -36,6 +40,10 @@ KEY = "spk_geheimer_testschluessel_0815"
 # Der Server lehnt jedes unbekannte Feld mit 422 ab, die Fake-Version auch
 ANMELDEN_KEYS = {"serial", "name", "model", "firmware"}
 STATE_KEYS = {"print", "info", "prev_gcode_state", "started_at", "connection", "record"}
+ANMELDEN_KLIPPER_KEYS = {"key", "name", "hostname", "firmware"}
+STATE_KLIPPER_KEYS = {
+    "live", "heads_state", "map_table", "printer_state", "tool_count", "firmware", "firmware_version", "jobs", "record", "raw",
+}
 BETRIEB_KEYS = {"integration_version", "ha_version", "printers"}
 BETRIEB_DRUCKER_KEYS = {"vendor", "model", "firmware", "connected", "error", "counters"}
 
@@ -142,6 +150,10 @@ class FakeSpooly:
         self.capabilities: dict[str, Any] = {"vendors": {"bambu": {"enabled": True, "verified_models": ["X1C", "P1S"]}}}
         self.registered: list[dict[str, Any]] = []
         self.removed: list[str] = []
+        # Klipper-Drucker: Anmeldungen, Abmeldungen und Bodys je Schlüssel (Fehler gelten wie bei Bambu)
+        self.klipper_registered: list[dict[str, Any]] = []
+        self.klipper_removed: list[str] = []
+        self.klipper_states: dict[str, list[dict[str, Any]]] = {}
         self.diagnostics_bodies: list[dict[str, Any]] = []
         # True für jede Antwort, oder eine Liste: je Antwort der nächste Wert, danach False
         self.need_full: bool | list[bool] = False
@@ -226,7 +238,7 @@ class FakeSpooly:
         if self.free and path != "/me" and not path.startswith("/lan/"):
             body = {"detail": {"code": "pro_expired", "message": "Fehler"}}
             return AiohttpClientMockResponse(method, url, status=403, json=body)
-        if path.startswith("/lan/capabilities") or path.startswith("/lan/diagnostics") or path.startswith("/lan/bambu/printers"):
+        if path.startswith("/lan/capabilities") or path.startswith("/lan/diagnostics") or path.startswith("/lan/bambu/printers") or path.startswith("/lan/klipper/printers"):
             return await self._lan_ha(method, url, path, data)
         if method != "GET":
             return self._write(method, url, path, data)
@@ -292,6 +304,34 @@ class FakeSpooly:
             if self.delete_error:
                 return fail(*self.delete_error)
             return ok({"ok": True})
+        if method == "POST" and path == "/lan/klipper/printers":
+            if not isinstance(data, dict) or not {"key", "name"} <= set(data) <= ANMELDEN_KLIPPER_KEYS:
+                return fail(422, "invalid_input")
+            self.klipper_registered.append(data)
+            if self.register_error:
+                return fail(*self.register_error)
+            return ok({"printer_id": "prn-lan-2", "status": "neu"})
+        if method == "DELETE" and parts[:3] == ["lan", "klipper", "printers"] and len(parts) == 4:
+            self.klipper_removed.append(parts[3])
+            if self.delete_error:
+                return fail(*self.delete_error)
+            return ok({"ok": True})
+        if method == "POST" and parts[:3] == ["lan", "klipper", "printers"] and len(parts) == 5 and parts[4] == "state":
+            if (
+                not re.fullmatch(r"[0-9a-f]{32}", parts[3])
+                or not isinstance(data, dict)
+                or not set(data) <= STATE_KLIPPER_KEYS
+                or len(data.get("jobs", [])) > 10
+                or ("raw" in data and data.get("record") is not True)
+            ):
+                return fail(422, "invalid_input")
+            self.klipper_states.setdefault(parts[3], []).append(data)
+            if self.state_exc:
+                raise self.state_exc
+            if self.state_error:
+                status, code, headers = self.state_error
+                return fail(status, code, headers)
+            return ok({"ok": True, "new": len(data.get("jobs", [])), "total": len(data.get("jobs", []))})
         if method == "POST" and path == "/lan/diagnostics":
             if (
                 not isinstance(data, dict)
@@ -436,3 +476,71 @@ class FakeLeser:
 
     def pushall(self, sofort: bool = False) -> None:
         self.pushalls.append(sofort)
+
+
+KLIPPER_KEY = "0123456789abcdef0123456789abcdef"
+KLIPPER_HOST = "192.168.1.60"
+KLIPPER_PORT = 7125
+KLIPPER_API_KEY = "geheimer-moonraker-key"
+
+
+def klipper_sub(key: str = KLIPPER_KEY, title: str = "Snapmaker U1", **extra: Any) -> ConfigSubentryData:
+    data = {
+        CONF_VENDOR: VENDOR_KLIPPER,
+        CONF_PRINTER_KEY: key,
+        CONF_HOST: KLIPPER_HOST,
+        CONF_PORT: KLIPPER_PORT,
+        CONF_API_KEY: KLIPPER_API_KEY,
+        CONF_RECORD_PRINTS: 0,
+    }
+    data.update(extra)
+    return ConfigSubentryData(data=data, subentry_type=SUBENTRY_PRINTER, title=title, unique_id=key)
+
+
+class FakeMoonraker:
+    """Beantwortet die Aufrufe an Moonraker aus dem Speicher, am besten mit einem Fall der Vertragsdatei.
+
+    `status` lässt jeden Pfad mit diesem Statuscode antworten, `exc` wirft einen Netzwerkfehler.
+    """
+
+    def __init__(self, aioclient_mock: AiohttpClientMocker, fall: dict[str, Any]) -> None:
+        m = copy.deepcopy(fall["moonraker"])
+        self.antworten: dict[str, Any] = {
+            "/printer/info": m["printer_info"],
+            "/printer/objects/list": m["objects_list"],
+            "/printer/objects/query": m["objects_query"],
+            "/server/history/list": m["history_list"],
+        }
+        self.dateien: dict[str, Any] = m["file_metadata"]
+        self.status: int | None = None
+        self.exc: Exception | None = None
+        # alle Aufrufe als Pfad, bei Dateien mit Namen; dazu die Kopfzeile X-Api-Key je Aufruf
+        self.paths: list[str] = []
+        self.keys: list[str | None] = []
+        self.mock = aioclient_mock
+        aioclient_mock.get(re.compile(re.escape(f"http://{KLIPPER_HOST}:{KLIPPER_PORT}") + "/"), side_effect=self._handle)
+
+    @property
+    def stats(self) -> dict[str, Any]:
+        return self.antworten["/printer/objects/query"]["result"]["status"]["print_stats"]
+
+    @property
+    def jobs(self) -> list[dict[str, Any]]:
+        return self.antworten["/server/history/list"]["result"]["jobs"]
+
+    async def _handle(self, method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        headers = dict(self.mock.mock_calls[-1][3] or {})
+        name = url.query.get("filename")
+        self.paths.append(f"{url.path}?{name}" if name else url.path)
+        self.keys.append(headers.get("X-Api-Key"))
+        if self.exc:
+            raise self.exc
+        if self.status:
+            return AiohttpClientMockResponse(method, url, status=self.status, json={})
+        if url.path == "/server/files/metadata":
+            antwort = self.dateien.get(name)
+        else:
+            antwort = self.antworten.get(url.path)
+        if antwort is None:
+            return AiohttpClientMockResponse(method, url, status=404, json={})
+        return AiohttpClientMockResponse(method, url, json=antwort)

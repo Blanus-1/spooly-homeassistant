@@ -20,7 +20,8 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 
 from custom_components.spooly.config_flow import key_id
 from custom_components.spooly.const import CONF_OPERATING_DATA, DOMAIN, VERSION
-from custom_components.spooly.drucker import MAX_DRUCKER, STATUS, async_remove_lan
+from custom_components.spooly.drucker import STATUS
+from custom_components.spooly.lan_manager import MAX_DRUCKER, async_remove_lan
 
 from .common import (
     KEY,
@@ -100,6 +101,16 @@ async def test_start_reads_with_data_of_subentry(hass: HomeAssistant, aioclient_
     dev = device(hass, entry, f"{entry.entry_id}_lan_{S}")
     assert dev.name == "X1C Keller" and dev.manufacturer == "Bambu Lab" and dev.model == "X1C"
     assert dev.via_device_id == device(hass, entry, entry.entry_id).id
+
+
+async def test_subentry_without_vendor_is_bambu(hass: HomeAssistant, aioclient_mock, leser) -> None:
+    sub = printer_sub()
+    del sub["data"]["vendor"]
+    entry, _ = await setup(hass, aioclient_mock, subs=[sub])
+    [lese] = leser.instances
+    assert lese.serial == S and lese.started
+    assert conn(hass, entry).state == "starting"
+    assert entry.runtime_data.lan.drucker[sub_id(entry)].vendor == "bambu"
 
 
 async def test_firmware_arrives_later_in_device(hass: HomeAssistant, aioclient_mock, leser) -> None:

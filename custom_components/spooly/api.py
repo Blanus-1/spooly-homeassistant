@@ -237,5 +237,18 @@ class SpoolyClient:
     async def send_bambu_state(self, serial: str, body: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", f"/lan/bambu/printers/{quote(serial, safe='')}/state", body=body)
 
+    # Klipper-Drucker (Moonraker), die Home Assistant selbst im Heimnetz liest
+    async def register_klipper_printer(
+        self, key: str, name: str, hostname: str | None, firmware: str | None
+    ) -> dict[str, Any]:
+        body = {"key": key, "name": name, "hostname": hostname, "firmware": firmware}
+        return await self._request("POST", "/lan/klipper/printers", body={k: v for k, v in body.items() if v})
+
+    async def remove_klipper_printer(self, key: str) -> None:
+        await self._request("DELETE", f"/lan/klipper/printers/{quote(key, safe='')}")
+
+    async def send_klipper_state(self, key: str, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", f"/lan/klipper/printers/{quote(key, safe='')}/state", body=body)
+
     async def send_lan_diagnostics(self, body: dict[str, Any]) -> None:
         await self._request("POST", "/lan/diagnostics", body=body)

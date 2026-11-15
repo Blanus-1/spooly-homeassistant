@@ -20,7 +20,12 @@ CONF_ACCESS_CODE = "access_code"
 CONF_MODEL = "model"
 CONF_CERTS = "certs"
 CONF_RECORD_PRINTS = "record_prints"
+# Klipper: Moonraker im Heimnetz, Port 7125, der API-Key ist freiwillig (CONF_API_KEY), die Kennung bei Spooly würfelt die Integration
+CONF_PORT = "port"
+CONF_PRINTER_KEY = "key"
+DEFAULT_MOONRAKER_PORT = 7125
 VENDOR_BAMBU = "bambu"
+VENDOR_KLIPPER = "klipper"
 
 VERSION = "0.4.0b3"
 

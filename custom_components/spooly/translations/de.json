@@ -298,6 +298,7 @@
           "other_program": "Ein anderes Programm liest gerade mit",
           "unreachable": "Nicht erreichbar",
           "wrong_code": "Zugangscode falsch",
+          "wrong_key": "API-Key falsch",
           "cert_changed": "Zertifikat geändert",
           "removed": "In Spooly entfernt",
           "blocked": "Nicht freigeschaltet"
