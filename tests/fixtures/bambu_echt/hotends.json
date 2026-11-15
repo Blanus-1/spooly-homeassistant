@@ -1,0 +1,818 @@
+{
+  "_herkunft": "Echte [DUESEN-ROH]-Zeilen device.nozzle aus Loki (Mitschnitt 29.10. bis 09.11.2026): H2C vom 01.11.2026 23:41 bis 23:56 (Kauf eines Hotends, Seriennummern verfremdet), H2C-Zwischenstände vom 30.10.2026, H3C vom 07.11.2026. Nur der Block print.device.nozzle.",
+  "h2c": {
+    "ruhe": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 983043,
+            "info": [
+              {
+                "diameter": 0.2,
+                "id": 0,
+                "p_t": 47383,
+                "sn": "20D0TEST0000001",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 1,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 0,
+                "tm": 0,
+                "type": "HS00",
+                "wear": 0
+              },
+              {
+                "diameter": 0.4,
+                "id": 17,
+                "p_t": 38746,
+                "sn": "20D0TEST0000002",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 18,
+                "p_t": 88117,
+                "sn": "20D0TEST0000003",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 16,
+                "p_t": 1009188,
+                "sn": "20D0TEST0000004",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 19,
+                "p_t": 8176,
+                "sn": "20D0TEST0000005",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              }
+            ]
+          }
+        }
+      }
+    },
+    "zwischenstand_greifer": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 720899,
+            "info": [
+              {
+                "diameter": 0.2,
+                "id": 0,
+                "p_t": 47383,
+                "sn": "20D0TEST0000001",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 1,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 0,
+                "tm": 0,
+                "type": "HS00",
+                "wear": 0
+              },
+              {
+                "diameter": 0.4,
+                "id": 17,
+                "p_t": 38746,
+                "sn": "20D0TEST0000002",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 16,
+                "p_t": 1009188,
+                "sn": "20D0TEST0000004",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 19,
+                "p_t": 8176,
+                "sn": "20D0TEST0000005",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              }
+            ]
+          }
+        }
+      }
+    },
+    "neues_hotend_am_kopf": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 4063235,
+            "info": [
+              {
+                "diameter": 0.2,
+                "id": 21,
+                "p_t": 47383,
+                "sn": "20D0TEST0000001",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 1,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 0,
+                "tm": 0,
+                "type": "HS00",
+                "wear": 0
+              },
+              {
+                "diameter": 0.4,
+                "id": 17,
+                "p_t": 38746,
+                "sn": "20D0TEST0000002",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 18,
+                "p_t": 88117,
+                "sn": "20D0TEST0000003",
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 20,
+                "p_t": 32234,
+                "sn": "20D0TEST0000006",
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 0,
+                "p_t": 15221,
+                "sn": "20D0TEST0000007",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 19,
+                "p_t": 8176,
+                "sn": "20D0TEST0000005",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              }
+            ]
+          }
+        }
+      }
+    },
+    "neues_hotend_im_regal": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 4128770,
+            "info": [
+              {
+                "diameter": 0.2,
+                "id": 21,
+                "p_t": 47383,
+                "sn": "20D0TEST0000001",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 1,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 0,
+                "tm": 0,
+                "type": "HS00",
+                "wear": 0
+              },
+              {
+                "diameter": 0.4,
+                "id": 17,
+                "p_t": 38746,
+                "sn": "20D0TEST0000002",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 18,
+                "p_t": 88117,
+                "sn": "20D0TEST0000003",
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 20,
+                "p_t": 32234,
+                "sn": "20D0TEST0000006",
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 16,
+                "p_t": 15221,
+                "sn": "20D0TEST0000007",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 19,
+                "p_t": 8176,
+                "sn": "20D0TEST0000005",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              }
+            ]
+          }
+        }
+      }
+    },
+    "anderes_hotend_am_kopf": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 3997699,
+            "info": [
+              {
+                "diameter": 0.2,
+                "id": 21,
+                "p_t": 47383,
+                "sn": "20D0TEST0000001",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 1,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 0,
+                "tm": 0,
+                "type": "HS00",
+                "wear": 0
+              },
+              {
+                "diameter": 0.4,
+                "id": 0,
+                "p_t": 38746,
+                "sn": "20D0TEST0000002",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 18,
+                "p_t": 88117,
+                "sn": "20D0TEST0000003",
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 20,
+                "p_t": 32234,
+                "sn": "20D0TEST0000006",
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 16,
+                "p_t": 15221,
+                "sn": "20D0TEST0000007",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 19,
+                "p_t": 8176,
+                "sn": "20D0TEST0000005",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              }
+            ]
+          }
+        }
+      }
+    },
+    "laufzeit_gestiegen": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 4128770,
+            "info": [
+              {
+                "diameter": 0.2,
+                "id": 21,
+                "p_t": 47456,
+                "sn": "20D0TEST0000001",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 1,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 0,
+                "tm": 0,
+                "type": "HS00",
+                "wear": 0
+              },
+              {
+                "diameter": 0.4,
+                "id": 17,
+                "p_t": 38746,
+                "sn": "20D0TEST0000002",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 18,
+                "p_t": 3180,
+                "sn": "20D0TEST0000008",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 20,
+                "p_t": 3764,
+                "sn": "20D0TEST0000009",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.2,
+                "id": 16,
+                "p_t": 15429,
+                "sn": "20D0TEST0000007",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS00",
+                "wear": 128
+              },
+              {
+                "diameter": 0.4,
+                "id": 19,
+                "p_t": 8176,
+                "sn": "20D0TEST0000005",
+                "stat": 0,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 128
+              }
+            ]
+          }
+        }
+      }
+    },
+    "nur_linke_duese": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 2,
+            "info": [
+              {
+                "diameter": 0.4,
+                "id": 1,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 0,
+                "tm": 0,
+                "type": "HS01",
+                "wear": 0
+              }
+            ],
+            "src_id": 16,
+            "tar_id": 255
+          }
+        }
+      }
+    },
+    "kopf_ohne_chip": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 3,
+            "info": [
+              {
+                "diameter": 0.4,
+                "id": 1,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 0,
+                "tm": 0,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "diameter": 0,
+                "id": 0,
+                "p_t": 0,
+                "sn": "N/A",
+                "stat": 5,
+                "tm": 0,
+                "type": "N/A",
+                "wear": 0
+              }
+            ],
+            "state": 4096
+          }
+        }
+      }
+    }
+  },
+  "h3c": {
+    "ruhe": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 33488896,
+            "hc": 511,
+            "info": [
+              {
+                "addr_id": 0,
+                "base_type": 0,
+                "bind_ams": [],
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 16,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000010",
+                "snow": 65535,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 1,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 17,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000011",
+                "snow": 65279,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 2,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 18,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000012",
+                "snow": 65023,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 3,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 19,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000013",
+                "snow": 64767,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 4,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 20,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000014",
+                "snow": 64511,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 5,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 21,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000015",
+                "snow": 64255,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 6,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 22,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000016",
+                "snow": 63999,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 7,
+                "base_type": 1,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 23,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000017",
+                "snow": 63488,
+                "stat": 1,
+                "tm": 350,
+                "type": "HT01",
+                "wear": 0
+              },
+              {
+                "addr_id": 8,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 24,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000018",
+                "snow": 63487,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              }
+            ],
+            "refresh_list": [],
+            "src_id": 255,
+            "state": 4096,
+            "tar_id": 255
+          }
+        }
+      }
+    },
+    "nach_wechsel": {
+      "print": {
+        "device": {
+          "nozzle": {
+            "exist": 16711681,
+            "info": [
+              {
+                "addr_id": 0,
+                "base_type": 0,
+                "bind_ams": [],
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 16,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000010",
+                "snow": 65535,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 1,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 17,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000011",
+                "snow": 65279,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 2,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 18,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000012",
+                "snow": 65023,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 3,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 19,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000013",
+                "snow": 64767,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 4,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 20,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000014",
+                "snow": 64511,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 5,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 21,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000015",
+                "snow": 64255,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 6,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 22,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000016",
+                "snow": 63999,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              },
+              {
+                "addr_id": 7,
+                "base_type": 1,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 23,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000017",
+                "snow": 63488,
+                "stat": 1,
+                "tm": 350,
+                "type": "HT01",
+                "wear": 0
+              },
+              {
+                "addr_id": 8,
+                "base_type": 0,
+                "c_t": 0,
+                "diameter": 0.4,
+                "id": 0,
+                "p_t": 0,
+                "rfid": 0,
+                "sn": "20D0TEST0000018",
+                "snow": 63487,
+                "stat": 1,
+                "tm": 350,
+                "type": "HS01",
+                "wear": 0
+              }
+            ],
+            "tar_id": 24
+          }
+        }
+      }
+    }
+  }
+}

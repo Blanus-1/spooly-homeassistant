@@ -1,0 +1,175 @@
+{
+  "print": {
+    "gcode_state": "IDLE",
+    "ams": {
+      "ams": [
+        {
+          "dry_time": 0,
+          "humidity": "5",
+          "humidity_raw": "18",
+          "id": "0",
+          "info": "2103",
+          "temp": "27.6",
+          "tray": [
+            {
+              "id": "0",
+              "state": 0
+            },
+            {
+              "id": "1",
+              "state": 0
+            },
+            {
+              "id": "2",
+              "state": 0
+            },
+            {
+              "id": "3",
+              "state": 0
+            }
+          ]
+        },
+        {
+          "dry_time": 0,
+          "humidity": "0",
+          "humidity_raw": "21",
+          "id": "128",
+          "info": "2004",
+          "temp": "24.9",
+          "tray": [
+            {
+              "bed_temp": "0",
+              "bed_temp_type": "0",
+              "cali_idx": -1,
+              "cols": [
+                "C12E1FFF"
+              ],
+              "ctype": 0,
+              "drying_temp": "55",
+              "drying_time": "8",
+              "id": "0",
+              "nozzle_temp_max": "230",
+              "nozzle_temp_min": "190",
+              "remain": 87,
+              "state": 11,
+              "tag_uid": "B10B8F0F00080100",
+              "total_len": 330000,
+              "tray_color": "C12E1FFF",
+              "tray_diameter": "1.75",
+              "tray_id_name": "A00-R0",
+              "tray_info_idx": "GFA00",
+              "tray_sub_brands": "PLA Basic",
+              "tray_type": "PLA",
+              "tray_uuid": "28DB4DCAB3C348CC9C29E16D52DABFCC",
+              "tray_weight": "1000",
+              "xcam_info": "D007D007E803E8036666663F"
+            }
+          ]
+        }
+      ],
+      "ams_exist_bits": "11",
+      "ams_exist_bits_raw": "11",
+      "cali_id": 255,
+      "cali_stat": 0,
+      "insert_flag": true,
+      "power_on_flag": false,
+      "tray_exist_bits": "10000",
+      "tray_is_bbl_bits": "10000",
+      "tray_now": "255",
+      "tray_pre": "255",
+      "tray_read_done_bits": "10000",
+      "tray_reading_bits": "0",
+      "tray_tar": "255",
+      "unbind_ams_stat": 0,
+      "version": 172
+    },
+    "vir_slot": [
+      {
+        "bed_temp": "0",
+        "bed_temp_type": "0",
+        "cali_idx": -1,
+        "cols": [
+          "00000000"
+        ],
+        "ctype": 0,
+        "drying_temp": "0",
+        "drying_time": "0",
+        "id": "254",
+        "nozzle_temp_max": "0",
+        "nozzle_temp_min": "0",
+        "remain": 0,
+        "tag_uid": "0000000000000000",
+        "total_len": 330000,
+        "tray_color": "00000000",
+        "tray_diameter": "1.75",
+        "tray_id_name": "",
+        "tray_info_idx": "",
+        "tray_sub_brands": "",
+        "tray_type": "",
+        "tray_uuid": "00000000000000000000000000000000",
+        "tray_weight": "0",
+        "xcam_info": "000000000000000000000000"
+      },
+      {
+        "bed_temp": "0",
+        "bed_temp_type": "0",
+        "cali_idx": -1,
+        "cols": [
+          "FFFFFFFF"
+        ],
+        "ctype": 0,
+        "drying_temp": "0",
+        "drying_time": "0",
+        "id": "255",
+        "nozzle_temp_max": "250",
+        "nozzle_temp_min": "200",
+        "remain": 0,
+        "tag_uid": "0000000000000000",
+        "total_len": 330000,
+        "tray_color": "FFFFFFFF",
+        "tray_diameter": "1.75",
+        "tray_id_name": "",
+        "tray_info_idx": "GFU00",
+        "tray_sub_brands": "",
+        "tray_type": "TPU",
+        "tray_uuid": "00000000000000000000000000000000",
+        "tray_weight": "0",
+        "xcam_info": "000000000000000000000000"
+      }
+    ],
+    "mapping": [],
+    "device": {
+      "extruder": {
+        "info": [
+          {
+            "filam_bak": [],
+            "hnow": 0,
+            "hpre": 0,
+            "htar": 0,
+            "id": 0,
+            "info": 9,
+            "snow": 65535,
+            "spre": 65535,
+            "star": 65535,
+            "stat": 0,
+            "temp": 23
+          },
+          {
+            "filam_bak": [],
+            "hnow": 1,
+            "hpre": 1,
+            "htar": 1,
+            "id": 1,
+            "info": 24,
+            "snow": 65279,
+            "spre": 65279,
+            "star": 65279,
+            "stat": 0,
+            "temp": 23
+          }
+        ],
+        "state": 274
+      }
+    }
+  }
+}

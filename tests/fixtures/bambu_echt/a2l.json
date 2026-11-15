@@ -1,0 +1,149 @@
+{
+  "print": {
+    "gcode_state": "IDLE",
+    "ams": {
+      "ams": [
+        {
+          "chip_id": "13c430353434060031393137fffffff",
+          "ams_id": "03C06A632033311",
+          "check": 1,
+          "id": "16",
+          "humidity": "5",
+          "humidity_raw": "0",
+          "temp": "0.0",
+          "dry_time": 0,
+          "info": "30001005",
+          "dry_sf_reason": [],
+          "dry_setting": {
+            "dry_filament": "",
+            "dry_temperature": -1,
+            "dry_duration": -1
+          },
+          "tray": [
+            {
+              "id": "0"
+            },
+            {
+              "id": "1",
+              "state": 3,
+              "remain": -1,
+              "k": 0.03999999910593,
+              "n": 1,
+              "cali_idx": -1,
+              "total_len": 330000,
+              "tag_uid": "0000000000000000",
+              "tray_id_name": "",
+              "tray_info_idx": "GFG01",
+              "tray_type": "PETG",
+              "tray_sub_brands": "",
+              "tray_color": "0ACC38FF",
+              "tray_weight": "0",
+              "tray_diameter": "0.00",
+              "tray_temp": "0",
+              "tray_time": "0",
+              "bed_temp_type": "0",
+              "bed_temp": "0",
+              "nozzle_temp_max": "270",
+              "nozzle_temp_min": "230",
+              "xcam_info": "000000000000000000000000",
+              "tray_uuid": "00000000000000000000000000000000",
+              "ctype": 0,
+              "cols": [
+                "0ACC38FF"
+              ]
+            },
+            {
+              "id": "2"
+            },
+            {
+              "id": "3"
+            }
+          ]
+        }
+      ],
+      "ams_exist_bits": "1000",
+      "tray_exist_bits": "2000000",
+      "tray_is_bbl_bits": "2000000",
+      "tray_tar": "255",
+      "tray_now": "255",
+      "tray_pre": "255",
+      "tray_read_done_bits": "2000000",
+      "tray_reading_bits": "0",
+      "version": 3,
+      "insert_flag": false,
+      "power_on_flag": false
+    },
+    "vir_slot": [
+      {
+        "cols": [
+          "00000000"
+        ],
+        "cali_idx": -1,
+        "ctype": 0,
+        "id": "255",
+        "nozzle_temp_max": "0",
+        "nozzle_temp_min": "0",
+        "tag_uid": "0000000000000000",
+        "tray_color": "00000000",
+        "tray_id_name": "",
+        "tray_info_idx": "",
+        "tray_sub_brands": "",
+        "tray_type": ""
+      }
+    ],
+    "mapping": [
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535
+    ],
+    "device": {
+      "extruder": {
+        "state": 1,
+        "info": [
+          {
+            "id": 0,
+            "spre": 65535,
+            "snow": 65535,
+            "star": 65535,
+            "hpre": 0,
+            "hnow": 0,
+            "htar": 0,
+            "filam_bak": [],
+            "temp": 22,
+            "stat": 0,
+            "info": 8
+          }
+        ]
+      }
+    }
+  }
+}

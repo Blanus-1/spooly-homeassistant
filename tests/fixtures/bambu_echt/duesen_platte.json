@@ -1,0 +1,362 @@
+{
+  "h2c": {
+    "print": {
+      "nozzle_diameter": "0.4",
+      "nozzle_type": "HS01-0.4",
+      "xcam": {
+        "buildplate_marker_detector": true
+      },
+      "device": {
+        "nozzle": {
+          "exist": 3080195,
+          "info": [
+            {
+              "color_m": "688197FF",
+              "diameter": 0.4,
+              "fila_id": "GFG00",
+              "id": 0,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 350,
+              "type": "HS01",
+              "wear": 0.0
+            },
+            {
+              "color_m": "00000000",
+              "diameter": 0.4,
+              "fila_id": "",
+              "id": 1,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 0,
+              "type": "HS01",
+              "wear": 0.0
+            },
+            {
+              "color_m": "00000000",
+              "diameter": 0.2,
+              "fila_id": "",
+              "id": 16,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 350,
+              "type": "HS00",
+              "wear": 0.0
+            },
+            {
+              "color_m": "00000000",
+              "diameter": 0.6,
+              "fila_id": "",
+              "id": 18,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 350,
+              "type": "HS01",
+              "wear": 0.0
+            },
+            {
+              "color_m": "00000000",
+              "diameter": 0.4,
+              "fila_id": "",
+              "id": 21,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 350,
+              "type": "HS01",
+              "wear": 0.0
+            },
+            {
+              "color_m": "00000000",
+              "diameter": 0.4,
+              "fila_id": "",
+              "id": 19,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 350,
+              "type": "HS01",
+              "wear": 0.0
+            },
+            {
+              "color_m": "00AE42FF",
+              "diameter": 0.4,
+              "fila_id": "GFG02",
+              "id": 17,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 350,
+              "type": "HS01",
+              "wear": 0.0
+            }
+          ],
+          "src_id": 20,
+          "state": 0,
+          "tar_id": 20
+        },
+        "extruder": {
+          "info": [
+            {
+              "filam_bak": [],
+              "hnow": 0,
+              "hpre": 0,
+              "htar": 0,
+              "id": 0,
+              "info": 1545,
+              "snow": 65535,
+              "spre": 65535,
+              "star": 255,
+              "stat": 0,
+              "temp": 44
+            },
+            {
+              "filam_bak": [],
+              "hnow": 1,
+              "hpre": 1,
+              "htar": 1,
+              "id": 1,
+              "info": 1048,
+              "snow": 65279,
+              "spre": 65279,
+              "star": 65279,
+              "stat": 0,
+              "temp": 40
+            }
+          ],
+          "state": 2
+        },
+        "holder": {
+          "info": 1,
+          "job": 0,
+          "pos": 3,
+          "stat": 0,
+          "step": [
+            0
+          ]
+        },
+        "plate": {
+          "base": 6,
+          "cali2d_id": "",
+          "cur_id": "P0102",
+          "mat": 1,
+          "tar_id": ""
+        }
+      }
+    }
+  },
+  "x2d": {
+    "print": {
+      "nozzle_diameter": "0.4",
+      "nozzle_type": "HS01",
+      "xcam": {
+        "buildplate_marker_detector": true
+      },
+      "device": {
+        "nozzle": {
+          "exist": 3,
+          "hc": 0,
+          "info": [
+            {
+              "color_m": "00000000",
+              "diameter": 0.4,
+              "fila_id": "",
+              "id": 0,
+              "p_t": 0,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 0,
+              "type": "HS01",
+              "wear": 0.0
+            },
+            {
+              "color_m": "00000000",
+              "diameter": 0.4,
+              "fila_id": "",
+              "id": 1,
+              "p_t": 0,
+              "sn": "**REDACTED**",
+              "stat": 0,
+              "tm": 0,
+              "type": "HS01",
+              "wear": 0.0
+            }
+          ],
+          "src_id": 0,
+          "state": 0,
+          "tar_id": 0
+        },
+        "extruder": {
+          "info": [
+            {
+              "filam_bak": [],
+              "hnow": 0,
+              "hpre": 0,
+              "htar": 0,
+              "id": 0,
+              "info": 1176,
+              "snow": 65535,
+              "spre": 65535,
+              "star": 65535,
+              "stat": 0,
+              "temp": 50,
+              "z_bias": 0.0
+            },
+            {
+              "filam_bak": [],
+              "hnow": 1,
+              "hpre": 1,
+              "htar": 1,
+              "id": 1,
+              "info": 1102,
+              "snow": 1,
+              "spre": 1,
+              "star": 1,
+              "stat": 197376,
+              "temp": 16384250,
+              "z_bias": 0.0
+            }
+          ],
+          "state": 33042
+        },
+        "holder": null,
+        "plate": {
+          "base": 4,
+          "cali2d_id": "",
+          "cur_id": "P0101",
+          "mat": 1,
+          "tar_id": ""
+        }
+      }
+    }
+  },
+  "h2d": {
+    "print": {
+      "nozzle_diameter": "0.4",
+      "nozzle_type": "stainless_steel",
+      "xcam": {
+        "buildplate_marker_detector": true
+      },
+      "device": {
+        "nozzle": {
+          "exist": 3,
+          "info": [
+            {
+              "diameter": 0.4,
+              "id": 0,
+              "tm": 0,
+              "type": "HS01",
+              "wear": 0
+            },
+            {
+              "diameter": 0.4,
+              "id": 1,
+              "tm": 0,
+              "type": "HS01",
+              "wear": 0
+            }
+          ],
+          "state": 0
+        },
+        "extruder": {
+          "info": [
+            {
+              "filam_bak": [
+                48
+              ],
+              "hnow": 0,
+              "hpre": 0,
+              "htar": 0,
+              "id": 0,
+              "info": 79,
+              "snow": 259,
+              "spre": 259,
+              "star": 259,
+              "stat": 197376,
+              "temp": 16056565
+            },
+            {
+              "filam_bak": [
+                10
+              ],
+              "hnow": 1,
+              "hpre": 1,
+              "htar": 1,
+              "id": 1,
+              "info": 8,
+              "snow": 65279,
+              "spre": 65279,
+              "star": 65279,
+              "stat": 0,
+              "temp": 47
+            }
+          ],
+          "state": 2
+        },
+        "plate": {
+          "base": 4,
+          "cali2d_id": "",
+          "cur_id": "P0101",
+          "mat": 1,
+          "tar_id": ""
+        }
+      }
+    }
+  },
+  "x1c": {
+    "print": {
+      "nozzle_diameter": "0.4",
+      "nozzle_type": "hardened_steel",
+      "xcam": {
+        "buildplate_marker_detector": false
+      },
+      "device": {
+        "nozzle": {
+          "exist": 1,
+          "info": [
+            {
+              "diameter": 0.4,
+              "id": 0,
+              "tm": 0,
+              "type": "HX01",
+              "wear": 0
+            }
+          ],
+          "state": 0
+        },
+        "extruder": {
+          "info": [
+            {
+              "filam_bak": [],
+              "hnow": 0,
+              "hpre": 0,
+              "htar": 0,
+              "id": 0,
+              "info": 8,
+              "snow": 65535,
+              "spre": 255,
+              "star": 255,
+              "stat": 0,
+              "temp": 26
+            }
+          ],
+          "state": 1
+        },
+        "plate": {
+          "base": 1,
+          "cali2d_id": "",
+          "cur_id": "",
+          "mat": 1,
+          "tar_id": ""
+        }
+      }
+    }
+  },
+  "a1": {
+    "print": {
+      "nozzle_diameter": "0.4",
+      "nozzle_type": "stainless_steel",
+      "xcam": {
+        "buildplate_marker_detector": true
+      },
+      "device": {}
+    }
+  }
+}
