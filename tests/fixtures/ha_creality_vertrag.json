@@ -1,0 +1,339 @@
+{
+  "anmelden_antwort": {"printer_id": "lan_a1b2c3d4e5", "status": "neu"},
+  "abmelden": {
+    "methode": "DELETE",
+    "pfad": "/api/v1/lan/creality/printers/c0ffee00c0ffee00c0ffee00c0ffee01",
+    "antwort": {"ok": true}
+  },
+  "stand_antwort": {"ok": true, "new": 1, "total": 1},
+  "regeln": {
+    "jobs": "Je Verlaufseintrag mit printfinish, usagetime > 0 oder usagematerial > 0 ein Druck, älteste zuerst, höchstens 10 (die neuesten). status completed bei printfinish, sonst cancelled. job_id = id als Text, start_time = starttime, print_duration = usagetime, end_time = Start plus Dauer, filament_used_mm = usagematerial. metadata.filament_type und raw_gcode_metadata.filament_type = material der Datei, filament_colour = materialColors, filament_weight = filamentWeight mit ; statt Komma, filament_weight_total und metadata.filament_weight_total_g = Summe.",
+    "kopf_tabelle": "Nur mit CFS (Box ab 1). Ein Eintrag je Filament der Datei (Länge von material): Token T<Box><A-D>=T<Box><A-D> aus match, links das Slicer-Filament ((Box-1)*4 + Buchstabe), rechts der Kopf (Box-1)*4 + Buchstabe, 0-basiert. Alles ohne gültigen Platz (R1A, leer, fehlender Token) ist null. Ohne CFS fehlt das Feld: der Drucker hat einen Kopf.",
+    "heads_state": "Nur mit CFS: Kopf (Box-1)*4 + Platz, je Platz {type, color, vendor}; ein leerer Platz (kein Typ, keine Farbe) ist {\"exist\": false}, nie null (null heißt nicht gelesen, der Server lässt den alten Stand stehen). Nie official oder sku: Creality meldet keinen Chip.",
+    "tool_count": "4 mal Zahl der CFS-Boxen ab 1, ohne CFS 1."
+  },
+  "faelle": {
+    "k2_plus_zwei_cfs": {
+      "beschreibung": "K2 Plus mit zwei CFS: ein fertiger Mehrfarb-Druck (drei Farben von vier) und ein Druck, der gerade läuft. Daten nach dem Mitschnitt des K2 Pro (frontend/src/lib/lan/sim/crealityWsSim.ts), CFS 2, Drucke und Gramm zusammengesetzt.",
+      "anmelden": {
+        "key": "c0ffee00c0ffee00c0ffee00c0ffee01",
+        "name": "K2 Plus",
+        "hostname": "K2Plus-Werkstatt",
+        "firmware": null,
+        "model": "K2 Plus"
+      },
+      "ws": {
+        "kennung": [
+          {"ModeCode": "heart_beat"},
+          {"deviceName": "DN-K2PLUS-0001", "nozzleTemp": "14.5", "state": 1},
+          {"hostname": "K2Plus-Werkstatt", "model": "F008", "cfsConnect": 1}
+        ],
+        "verlauf": {
+          "historyList": [
+            {
+              "ctime": 1792226400,
+              "dateTime": "2026-10-17 07:00:00",
+              "filemd5": "d41d8cd98f00b204e9800998ecf8427e",
+              "filename": "/mnt/UDISK/printer_data/gcodes/Vase_4farbig.stl_PLA_3h14m40s.gcode",
+              "id": 53,
+              "ismulticolor": true,
+              "iswaitbedsteady": 1,
+              "printfinish": 0,
+              "size": 1234567,
+              "starttime": 1792226400,
+              "startway": 1,
+              "thumbnail": "",
+              "usagematerial": 0,
+              "usagetime": 0
+            },
+            {
+              "ctime": 1792077454,
+              "dateTime": "2026-10-15 08:00:00",
+              "filemd5": "d41d8cd98f00b204e9800998ecf8427e",
+              "filename": "/mnt/UDISK/printer_data/gcodes/Vase_4farbig.stl_PLA_3h12m5s.gcode",
+              "id": 52,
+              "ismulticolor": true,
+              "iswaitbedsteady": 1,
+              "printfinish": 1,
+              "size": 1234567,
+              "starttime": 1792077454,
+              "startway": 1,
+              "thumbnail": "",
+              "usagematerial": 16685.2,
+              "usagetime": 9210
+            }
+          ],
+          "totalJob": 2,
+          "totalUsageMaterial": 16685,
+          "totalUsageTime": 9210
+        },
+        "dateien": {
+          "retGcodeFileInfo2": {
+            "total": 2,
+            "fileInfos": [
+              {
+                "name": "Vase_4farbig.stl_PLA_3h14m40s.gcode",
+                "path": "/mnt/UDISK/printer_data/gcodes/Vase_4farbig.stl_PLA_3h14m40s.gcode",
+                "material": "PLA;PLA;PLA;PLA",
+                "materialColors": "#3ddf57;#1E88E5;;#000000",
+                "filamentWeight": "12.60, 6.30, 0.00, 31.40",
+                "match": "T1A=T1C T1B=T2A T1D=T2D ",
+                "consumables": 1000
+              },
+              {
+                "name": "Vase_4farbig.stl_PLA_3h12m5s.gcode",
+                "path": "/mnt/UDISK/printer_data/gcodes/Vase_4farbig.stl_PLA_3h12m5s.gcode",
+                "material": "PLA;PLA;PLA;PLA",
+                "materialColors": "#3ddf57;#1E88E5;;#000000",
+                "filamentWeight": "12.40, 6.25, 0.00, 31.10",
+                "match": "T1A=T1C T1B=T2A T1D=T2D ",
+                "consumables": 1000
+              }
+            ]
+          }
+        },
+        "cfs": {
+          "boxsInfo": {
+            "materialBoxs": [
+              {"id": 0, "type": 1, "materials": [{"id": 0, "type": "", "color": "", "vendor": "", "percent": 100, "selected": 0}]},
+              {
+                "id": 1,
+                "type": 0,
+                "humidity": 46,
+                "materials": [
+                  {"id": 0, "type": "PLA", "color": "#09d432c", "vendor": "Creality", "percent": 97, "selected": 0},
+                  {"id": 1, "type": "PLA", "color": "#0ffffff", "vendor": "Generic", "percent": 100, "selected": 0},
+                  {"id": 2, "type": "PLA", "color": "#03ddf57", "vendor": "Generic", "percent": 100, "selected": 0},
+                  {"id": 3, "type": "PLA", "color": "#0000000", "vendor": "Creality", "percent": 100, "selected": 0}
+                ]
+              },
+              {
+                "id": 2,
+                "type": 0,
+                "humidity": 41,
+                "materials": [
+                  {"id": 0, "type": "PLA", "color": "#01e88e5", "vendor": "Generic", "percent": 100, "selected": 0},
+                  {"id": 1, "type": "", "color": "", "vendor": "", "percent": 0, "selected": 0},
+                  {"id": 2, "type": "", "color": "", "vendor": "", "percent": 0, "selected": 0},
+                  {"id": 3, "type": "PLA", "color": "#0000000", "vendor": "Creality", "percent": 88, "selected": 0}
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "gelesen": {
+        "deviceName": "DN-K2PLUS-0001",
+        "hostname": "K2Plus-Werkstatt",
+        "model": "F008",
+        "history": [
+          {
+            "id": "53",
+            "filename": "Vase_4farbig.stl_PLA_3h14m40s.gcode",
+            "starttime": 1792226400,
+            "usagetime": 0,
+            "usagematerial": 0,
+            "printfinish": false,
+            "ismulticolor": true
+          },
+          {
+            "id": "52",
+            "filename": "Vase_4farbig.stl_PLA_3h12m5s.gcode",
+            "starttime": 1792077454,
+            "usagetime": 9210,
+            "usagematerial": 16685.2,
+            "printfinish": true,
+            "ismulticolor": true
+          }
+        ],
+        "files": [
+          {
+            "name": "Vase_4farbig.stl_PLA_3h14m40s.gcode",
+            "material": "PLA;PLA;PLA;PLA",
+            "farben": "#3ddf57;#1e88e5;;#000000",
+            "gramm": "12.60, 6.30, 0.00, 31.40",
+            "match": "T1A=T1C T1B=T2A T1D=T2D"
+          },
+          {
+            "name": "Vase_4farbig.stl_PLA_3h12m5s.gcode",
+            "material": "PLA;PLA;PLA;PLA",
+            "farben": "#3ddf57;#1e88e5;;#000000",
+            "gramm": "12.40, 6.25, 0.00, 31.10",
+            "match": "T1A=T1C T1B=T2A T1D=T2D"
+          }
+        ],
+        "boxes": [
+          {"box": 0, "plaetze": [{"id": 0, "type": "", "color": null, "vendor": "", "percent": 100}]},
+          {
+            "box": 1,
+            "plaetze": [
+              {"id": 0, "type": "PLA", "color": "#9d432c", "vendor": "Creality", "percent": 97},
+              {"id": 1, "type": "PLA", "color": "#ffffff", "vendor": "Generic", "percent": 100},
+              {"id": 2, "type": "PLA", "color": "#3ddf57", "vendor": "Generic", "percent": 100},
+              {"id": 3, "type": "PLA", "color": "#000000", "vendor": "Creality", "percent": 100}
+            ]
+          },
+          {
+            "box": 2,
+            "plaetze": [
+              {"id": 0, "type": "PLA", "color": "#1e88e5", "vendor": "Generic", "percent": 100},
+              {"id": 1, "type": "", "color": null, "vendor": "", "percent": 0},
+              {"id": 2, "type": "", "color": null, "vendor": "", "percent": 0},
+              {"id": 3, "type": "PLA", "color": "#000000", "vendor": "Creality", "percent": 88}
+            ]
+          }
+        ]
+      },
+      "state": {
+        "live": {"state": "printing"},
+        "printer_state": "printing",
+        "tool_count": 8,
+        "firmware": null,
+        "heads_state": [
+          {"type": "PLA", "color": "#9d432c", "vendor": "Creality"},
+          {"type": "PLA", "color": "#ffffff", "vendor": "Generic"},
+          {"type": "PLA", "color": "#3ddf57", "vendor": "Generic"},
+          {"type": "PLA", "color": "#000000", "vendor": "Creality"},
+          {"type": "PLA", "color": "#1e88e5", "vendor": "Generic"},
+          {"exist": false},
+          {"exist": false},
+          {"type": "PLA", "color": "#000000", "vendor": "Creality"}
+        ],
+        "jobs": [
+          {
+            "job_id": "52",
+            "filename": "Vase_4farbig.stl_PLA_3h12m5s.gcode",
+            "status": "completed",
+            "start_time": 1792077454,
+            "end_time": 1792086664,
+            "print_duration": 9210,
+            "filament_used_mm": 16685.2,
+            "metadata": {"filament_type": "PLA;PLA;PLA;PLA", "filament_weight_total_g": 49.75},
+            "raw_gcode_metadata": {
+              "filament_type": "PLA;PLA;PLA;PLA",
+              "filament_colour": "#3ddf57;#1e88e5;;#000000",
+              "filament_weight": "12.40;6.25;0.00;31.10",
+              "filament_weight_total": 49.75
+            },
+            "kopf_tabelle": [2, 4, null, 7]
+          }
+        ]
+      }
+    },
+    "k1_ohne_cfs": {
+      "beschreibung": "Drucker ohne CFS (nur der externe Halter, Box 0) mit einem einfarbigen Druck. Aufbau wie beim K2 Pro im Mitschnitt, Drucker, Datei und Gramm zusammengesetzt.",
+      "anmelden": {
+        "key": "c0ffee00c0ffee00c0ffee00c0ffee02",
+        "name": "K1C Keller",
+        "hostname": "K1C-Keller",
+        "firmware": null,
+        "model": "K1C"
+      },
+      "ws": {
+        "kennung": [
+          {"ModeCode": "heart_beat"},
+          {"deviceName": "DN-K1C-0001", "nozzleTemp": "21.0", "state": 0},
+          {"hostname": "K1C-Keller", "model": "F001", "cfsConnect": 0}
+        ],
+        "verlauf": {
+          "historyList": [
+            {
+              "ctime": 1792150000,
+              "dateTime": "2026-10-16 12:00:00",
+              "filemd5": "d41d8cd98f00b204e9800998ecf8427e",
+              "filename": "/mnt/UDISK/printer_data/gcodes/Halter.stl_PLA_1h4m.gcode",
+              "id": 7,
+              "ismulticolor": false,
+              "iswaitbedsteady": 1,
+              "printfinish": 1,
+              "size": 345678,
+              "starttime": 1792150000,
+              "startway": 1,
+              "thumbnail": "",
+              "usagematerial": 4758.7,
+              "usagetime": 3840
+            }
+          ],
+          "totalJob": 1,
+          "totalUsageMaterial": 4759,
+          "totalUsageTime": 3840
+        },
+        "dateien": {
+          "retGcodeFileInfo2": {
+            "total": 1,
+            "fileInfos": [
+              {
+                "name": "Halter.stl_PLA_1h4m.gcode",
+                "path": "/mnt/UDISK/printer_data/gcodes/Halter.stl_PLA_1h4m.gcode",
+                "material": "PLA",
+                "materialColors": "#FF8000",
+                "filamentWeight": "14.20",
+                "match": "T1A=",
+                "consumables": 1000
+              }
+            ]
+          }
+        },
+        "cfs": {
+          "boxsInfo": {
+            "materialBoxs": [
+              {"id": 0, "type": 1, "materials": [{"id": 0, "type": "", "color": "", "vendor": "", "percent": 100, "selected": 0}]}
+            ]
+          }
+        }
+      },
+      "gelesen": {
+        "deviceName": "DN-K1C-0001",
+        "hostname": "K1C-Keller",
+        "model": "F001",
+        "history": [
+          {
+            "id": "7",
+            "filename": "Halter.stl_PLA_1h4m.gcode",
+            "starttime": 1792150000,
+            "usagetime": 3840,
+            "usagematerial": 4758.7,
+            "printfinish": true,
+            "ismulticolor": false
+          }
+        ],
+        "files": [
+          {
+            "name": "Halter.stl_PLA_1h4m.gcode",
+            "material": "PLA",
+            "farben": "#ff8000",
+            "gramm": "14.20",
+            "match": "T1A="
+          }
+        ],
+        "boxes": [
+          {"box": 0, "plaetze": [{"id": 0, "type": "", "color": null, "vendor": "", "percent": 100}]}
+        ]
+      },
+      "state": {
+        "live": {"state": "standby"},
+        "printer_state": "standby",
+        "tool_count": 1,
+        "firmware": null,
+        "jobs": [
+          {
+            "job_id": "7",
+            "filename": "Halter.stl_PLA_1h4m.gcode",
+            "status": "completed",
+            "start_time": 1792150000,
+            "end_time": 1792153840,
+            "print_duration": 3840,
+            "filament_used_mm": 4758.7,
+            "metadata": {"filament_type": "PLA", "filament_weight_total_g": 14.2},
+            "raw_gcode_metadata": {
+              "filament_type": "PLA",
+              "filament_colour": "#ff8000",
+              "filament_weight": "14.20",
+              "filament_weight_total": 14.2
+            }
+          }
+        ]
+      }
+    }
+  }
+}
