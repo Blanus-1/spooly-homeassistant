@@ -40,8 +40,10 @@ from .const import (
     MAX_NAME,
     RECORD_PRINTS,
     VENDOR_BAMBU,
+    VENDOR_CREALITY,
     VENDOR_KLIPPER,
 )
+from .drucker_flow_creality import CrealitySchritte
 from .drucker_flow_klipper import PASSWORD, KlipperSchritte
 from .lan_manager import vendor_von
 from .lokal.bambu_mqtt import SERIAL, CodeFalsch, KeineDaten, NichtErreichbar, ZertifikatAnders, einmal_lesen
@@ -76,7 +78,7 @@ async def anmelden(client: SpoolyClient, serial: str, name: str, model: str | No
     return None
 
 
-class PrinterSubentryFlow(KlipperSchritte, ConfigSubentryFlow):
+class PrinterSubentryFlow(CrealitySchritte, KlipperSchritte, ConfigSubentryFlow):
     """Ein Drucker als Unter-Eintrag, neu oder neu verbunden (Adresse, Code, Zertifikat)."""
 
     def __init__(self) -> None:
@@ -131,6 +133,8 @@ class PrinterSubentryFlow(KlipperSchritte, ConfigSubentryFlow):
         if user_input is not None:
             if user_input[CONF_VENDOR] == VENDOR_KLIPPER:
                 return await self.async_step_klipper_search()
+            if user_input[CONF_VENDOR] == VENDOR_CREALITY:
+                return await self.async_step_creality_manual()
             return await self.async_step_search()
         entry = self._get_entry()
         # ältere Server melden can_follow nicht: dann gilt das Recht als da
@@ -152,13 +156,14 @@ class PrinterSubentryFlow(KlipperSchritte, ConfigSubentryFlow):
         except SpoolyError as err:
             _LOGGER.warning("Spooly did not answer the capabilities (%s)", type(err).__name__)
             return self.async_abort(reason="unknown")
-        # ein älterer Server kennt Klipper nicht: dann ist es aus
-        an = [v for v in (VENDOR_BAMBU, VENDOR_KLIPPER) if (vendors.get(v) or {}).get("enabled") is True]
+        # ein älterer Server kennt Klipper und Creality nicht: dann sind sie aus
+        an = [v for v in (VENDOR_BAMBU, VENDOR_KLIPPER, VENDOR_CREALITY) if (vendors.get(v) or {}).get("enabled") is True]
         if not an:
             return self.async_abort(reason="not_enabled")
         modelle = {v: [m for m in (vendors[v].get("verified_models") or []) if isinstance(m, str)] for v in an}
         self._verified = modelle.get(VENDOR_BAMBU, [])
         self._verified_klipper = tuple(modelle.get(VENDOR_KLIPPER, []))
+        self._verified_creality = tuple(modelle.get(VENDOR_CREALITY, []))
         geprueft = [m for liste in modelle.values() for m in liste]
         schritt = "user" if geprueft else "user_beta"
         schema = vol.Schema(
@@ -426,6 +431,8 @@ class PrinterSubentryFlow(KlipperSchritte, ConfigSubentryFlow):
         sub = self._get_reconfigure_subentry()
         if vendor_von(sub) == VENDOR_KLIPPER:
             return await self.async_step_klipper_reconfigure()
+        if vendor_von(sub) == VENDOR_CREALITY:
+            return await self.async_step_creality_reconfigure()
         self._serial = sub.data[CONF_SERIAL]
         self._formular = "reconfigure"
         fehler: dict[str, str] = {}

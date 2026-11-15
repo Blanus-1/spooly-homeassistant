@@ -9,8 +9,18 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
-from .const import CONF_MODEL, CONF_PRINTER_KEY, CONF_SERIAL, CONF_VENDOR, DOMAIN, VENDOR_BAMBU, VENDOR_KLIPPER
+from .const import (
+    CONF_MODEL,
+    CONF_PRINTER_KEY,
+    CONF_SERIAL,
+    CONF_VENDOR,
+    DOMAIN,
+    VENDOR_BAMBU,
+    VENDOR_CREALITY,
+    VENDOR_KLIPPER,
+)
 from .drucker_flow import anmelden
+from .drucker_flow_creality import anmelden_creality
 from .drucker_flow_klipper import anmelden_klipper
 
 PREFIX = "printer_removed_"
@@ -99,9 +109,14 @@ class PrinterRemovedFlow(RepairsFlow):
         if entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
         coordinator = entry.runtime_data
-        if sub.data.get(CONF_VENDOR, VENDOR_BAMBU) == VENDOR_KLIPPER:
+        vendor = sub.data.get(CONF_VENDOR, VENDOR_BAMBU)
+        if vendor == VENDOR_KLIPPER:
             # Hostname und Firmware meldet der Neustart danach selbst
             fehler = await anmelden_klipper(coordinator.client, sub.data[CONF_PRINTER_KEY], sub.title, None, None)
+        elif vendor == VENDOR_CREALITY:
+            fehler = await anmelden_creality(
+                coordinator.client, sub.data[CONF_PRINTER_KEY], sub.title, None, sub.data.get(CONF_MODEL)
+            )
         else:
             fehler = await anmelden(
                 coordinator.client, sub.data[CONF_SERIAL], sub.title, sub.data.get(CONF_MODEL), None

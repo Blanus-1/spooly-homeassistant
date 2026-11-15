@@ -26,6 +26,9 @@ CONF_PRINTER_KEY = "key"
 DEFAULT_MOONRAKER_PORT = 7125
 VENDOR_BAMBU = "bambu"
 VENDOR_KLIPPER = "klipper"
+# Creality (K1, K2): WebSocket im Heimnetz, Port 9999, ohne Zugangsdaten
+VENDOR_CREALITY = "creality"
+DEFAULT_CREALITY_PORT = 9999
 
 # Dialog "Drucker hinzufügen": Felder, Auswahlwert, längster Name, so viele Drucke zeichnet Spooly bei einem Beta-Modell mit
 CONF_PRINTER = "printer"
@@ -34,7 +37,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.5.0b1"
+VERSION = "0.6.0b1"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 

@@ -226,6 +226,43 @@
             "port": "Moonraker hört auf 7125, wenn du es nicht geändert hast.",
             "api_key": "Leer lassen, um den bisherigen Key zu behalten."
           }
+        },
+        "creality_manual": {
+          "title": "Drucker hinzufügen",
+          "description": "Die Adresse bleibt in Home Assistant. Spooly bekommt sie nie.",
+          "data": {
+            "host": "Adresse",
+            "port": "Port"
+          },
+          "data_description": {
+            "host": "Adresse oder Hostname des Druckers",
+            "port": "Der Drucker hört auf 9999, wenn du es nicht geändert hast."
+          }
+        },
+        "creality_result": {
+          "title": "Drucker hinzufügen",
+          "description": "Einmal gelesen, alles da.\n\n**{model}** ({status})\n\n- CFS-Einheiten: {cfs}\n- Materialplätze: {slots}\n\nGramm je Farbe kommen aus dem Slicer. Bricht ein Druck ab, landet er in der Nachkontrolle.",
+          "data": {
+            "name": "Name in Spooly"
+          }
+        },
+        "creality_record": {
+          "title": "Hilfst du beim Prüfen?",
+          "description": "{model} ist in Spooly noch Beta. Ein Mitschnitt der nächsten 3 Drucke zeigt, ob alles richtig ankommt.\n\nEr enthält die rohen Daten des Druckers, ohne Adressen. Spooly löscht ihn nach 30 Tagen. Beenden kannst du ihn jederzeit unter Konfigurieren.",
+          "data": {
+            "record": "Mitschnitt"
+          }
+        },
+        "creality_reconfigure": {
+          "title": "Drucker neu verbinden",
+          "description": "Gib die neue Adresse ein. Spooly liest den Drucker einmal, um das zu prüfen.\n\nDie Adresse bleibt in Home Assistant. Spooly bekommt sie nie.",
+          "data": {
+            "host": "Adresse",
+            "port": "Port"
+          },
+          "data_description": {
+            "port": "Der Drucker hört auf 9999, wenn du es nicht geändert hast."
+          }
         }
       },
       "progress": {
@@ -238,6 +275,7 @@
         "cannot_reach": "Drucker nicht erreichbar. Unter dieser Adresse antwortet kein Drucker. Ist er eingeschaltet und im selben Netz wie Home Assistant?",
         "no_data": "Der Drucker ist erreichbar, meldet aber nichts. Liest gerade ein anderes Programm mit? Schließ es und versuch es noch einmal.",
         "klipper_no_data": "Der Drucker antwortet, aber nicht wie Moonraker. Stimmen Adresse und Port?",
+        "creality_no_data": "Der Drucker antwortet, aber nicht wie ein Creality. Stimmen Adresse und Port?",
         "invalid_host": "Das ist keine Adresse in deinem Heimnetz. Gib die IP-Adresse oder den Namen des Druckers ein.",
         "invalid_serial": "Die Seriennummer hat 8 bis 32 Buchstaben und Ziffern.",
         "invalid_name": "Der Name braucht 1 bis 80 Zeichen.",
@@ -254,7 +292,8 @@
         "reauth_needed": "Home Assistant muss sich für das Mitlesen neu bei Spooly anmelden. Die Anmeldung öffnet sich unter Geräte & Dienste, danach kannst du den Drucker hinzufügen.",
         "already_configured": "Dieser Drucker ist schon eingerichtet.",
         "bridge_active": "Dieser Drucker läuft schon über die Spooly-Bridge. Ein Drucker kann nur über einen Weg laufen.",
-        "klipper_cloud_active": "Dieser Drucker läuft schon über dein Creality-Konto in Spooly."
+        "klipper_cloud_active": "Dieser Drucker läuft schon über dein Creality-Konto in Spooly.",
+        "creality_cloud_active": "Dein Creality-Konto ist mit Spooly verbunden. Trenne es dort zuerst, wenn dieser Drucker über Home Assistant laufen soll. Sonst käme jeder Druck doppelt an."
       },
       "create_entry": {
         "default": "{name} ist hinzugefügt. Erscheint jetzt in Spooly unter Drucker, mit Live-Anzeige und Materialplätzen."
@@ -313,7 +352,8 @@
           "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll.",
           "reauth_needed": "Home Assistant muss sich für das Mitlesen neu bei Spooly anmelden. Die Anmeldung öffnet sich unter Geräte & Dienste, danach kannst du den Drucker hinzufügen.",
           "bridge_active": "Dieser Drucker läuft schon über die Spooly-Bridge. Ein Drucker kann nur über einen Weg laufen.",
-          "klipper_cloud_active": "Dieser Drucker läuft schon über dein Creality-Konto in Spooly."
+          "klipper_cloud_active": "Dieser Drucker läuft schon über dein Creality-Konto in Spooly.",
+          "creality_cloud_active": "Dein Creality-Konto ist mit Spooly verbunden. Trenne es dort zuerst, wenn dieser Drucker über Home Assistant laufen soll. Sonst käme jeder Druck doppelt an."
         }
       }
     }
@@ -606,7 +646,8 @@
     "vendor": {
       "options": {
         "bambu": "Bambu Lab",
-        "klipper": "Klipper (Snapmaker U1 und andere)"
+        "klipper": "Klipper (Snapmaker U1 und andere)",
+        "creality": "Creality (K1, K2)"
       }
     },
     "record": {
