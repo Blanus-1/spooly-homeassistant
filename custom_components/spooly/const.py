@@ -42,10 +42,10 @@ PRUSA_MODELS = (
     "MK3.9",
     "MK4",
     "MK4S",
-    "MK4S mit MMU3",
+    "MK4S + MMU3",
     "XL",
     "Core One",
-    "Core One mit INDX",
+    "Core One + INDX",
 )
 
 # Dialog "Drucker hinzufügen": Felder, Auswahlwert, längster Name, so viele Drucke zeichnet Spooly bei einem Beta-Modell mit
