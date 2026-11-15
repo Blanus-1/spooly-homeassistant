@@ -655,7 +655,6 @@ async def test_bodies_match_the_contract(hass: HomeAssistant, aioclient_mock, le
     assert len(betrieb["printers"][0]["counters"]) <= 20
 
 
-@pytest.mark.xfail(strict=False, reason="das Manifest geht erst im nächsten Schritt auf 0.4.0b2")
 def test_version_matches_manifest() -> None:
     manifest = json.loads((Path(__file__).parents[1] / "custom_components" / "spooly" / "manifest.json").read_text())
     assert manifest["version"] == VERSION
