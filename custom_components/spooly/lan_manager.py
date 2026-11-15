@@ -27,9 +27,11 @@ from .const import (
     DEFAULT_URL,
     SUBENTRY_PRINTER,
     VENDOR_BAMBU,
+    VENDOR_CREALITY,
     VENDOR_KLIPPER,
     VERSION,
 )
+from .creality_drucker import CrealityDrucker
 from .drucker import Drucker
 from .klipper_drucker import KlipperDrucker
 
@@ -46,6 +48,7 @@ BETRIEB_ABSTAND = 3600
 HERSTELLER: dict[str, tuple[type[Drucker] | type[KlipperDrucker], str]] = {
     VENDOR_BAMBU: (Drucker, CONF_SERIAL),
     VENDOR_KLIPPER: (KlipperDrucker, CONF_PRINTER_KEY),
+    VENDOR_CREALITY: (CrealityDrucker, CONF_PRINTER_KEY),
 }
 
 
@@ -78,6 +81,8 @@ def drucker_subentries(entry: ConfigEntry, vendor: str | None = None) -> dict[st
 async def _abmelden(client: SpoolyClient, gespeichert: str) -> None:
     if gespeichert.startswith(f"{VENDOR_KLIPPER}:"):
         await client.remove_klipper_printer(gespeichert.split(":", 1)[1])
+    elif gespeichert.startswith(f"{VENDOR_CREALITY}:"):
+        await client.remove_creality_printer(gespeichert.split(":", 1)[1])
     else:
         await client.remove_bambu_printer(gespeichert)
 

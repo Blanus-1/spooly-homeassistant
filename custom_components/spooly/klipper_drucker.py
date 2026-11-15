@@ -177,7 +177,7 @@ class KlipperDrucker:
         name = self.model
         firmware = self.firmware
         return {
-            "vendor": VENDOR_KLIPPER,
+            "vendor": self.vendor,
             "model": name[:40] if name else None,
             "firmware": firmware[:40] if firmware else None,
             "connected": self._verbindung == "ok",
@@ -236,7 +236,7 @@ class KlipperDrucker:
             return
         if time.time() < self._pause_bis:
             return
-        self._task = self._hass.async_create_task(self._lauf(), f"spooly klipper {self.subentry_id}")
+        self._task = self._hass.async_create_task(self._lauf(), f"spooly {self.vendor} {self.subentry_id}")
 
     async def _lauf(self) -> None:
         try:
@@ -307,15 +307,17 @@ class KlipperDrucker:
         self._druckende_merken(stand, aktiv)
 
         offene = offene_drucke(self._verlauf, set(self._eintrag.get("sent") or ()))
-        faellig = (
+        if self._faellig(stand, aktiv, offene, jetzt):
+            await self._senden(abfrage, stand, offene[:MAX_DRUCKE], datei, datei_meta)
+
+    def _faellig(self, stand: dict[str, Any], aktiv: bool, offene: list[Any], jetzt: float) -> bool:
+        return (
             self._gesendet_am is None
             or stand.get("printer_state") != self._gesendet.get("printer_state")
             or stand.get("heads_state") != self._gesendet.get("heads_state")
             or jetzt - self._gesendet_am >= (TAKT_DRUCK if aktiv else TAKT_RUHE)
             or bool(offene)
         )
-        if faellig:
-            await self._senden(abfrage, stand, offene[:MAX_DRUCKE], datei, datei_meta)
 
     def _druckende_merken(self, stand: dict[str, Any], aktiv: bool) -> None:
         if "printer_state" not in stand:
@@ -358,12 +360,21 @@ class KlipperDrucker:
         if datei and datei_meta:
             metadaten.setdefault(datei, datei_meta)
         body = klipper_stand(self._info, self._liste, abfrage, drucke, metadaten)
+        raw = {"query": abfrage, "history": drucke, "metadata": metadaten}
+        await self._abschicken(body, stand, drucke, raw)
+
+    async def _stand_an_spooly(self, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._client.send_klipper_state(self.kennung, body)
+
+    async def _abschicken(
+        self, body: dict[str, Any], stand: dict[str, Any], drucke: list[dict[str, Any]], raw: dict[str, Any]
+    ) -> None:
+        """Den Stand an Spooly schicken und merken, was angekommen ist. Mit Mitschnitt geht das Rohe mit."""
         aufzeichnen = self.record_left > 0
         if aufzeichnen:
             body["record"] = True
-            body["raw"] = {"query": abfrage, "history": drucke, "metadata": metadaten}
-
-        if await self._spooly(self._client.send_klipper_state, self.kennung, body) is None:
+            body["raw"] = raw
+        if await self._spooly(self._stand_an_spooly, body) is None:
             # die Drucke bleiben offen: Spooly überspringt kaputte Drucke selbst, eine Ablehnung liegt nie an ihnen
             return
         self._zaehler["sent"] += 1

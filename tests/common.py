@@ -32,6 +32,7 @@ from custom_components.spooly.const import (
     DEFAULT_URL,
     SUBENTRY_PRINTER,
     VENDOR_BAMBU,
+    VENDOR_CREALITY,
     VENDOR_KLIPPER,
 )
 
@@ -41,6 +42,7 @@ KEY = "spk_geheimer_testschluessel_0815"
 ANMELDEN_KEYS = {"serial", "name", "model", "firmware"}
 STATE_KEYS = {"print", "info", "prev_gcode_state", "started_at", "connection", "record"}
 ANMELDEN_KLIPPER_KEYS = {"key", "name", "hostname", "firmware"}
+ANMELDEN_CREALITY_KEYS = {"key", "name", "hostname", "firmware", "model"}
 STATE_KLIPPER_KEYS = {
     "live", "heads_state", "map_table", "printer_state", "tool_count", "firmware", "firmware_version", "jobs", "record", "raw",
 }
@@ -154,6 +156,10 @@ class FakeSpooly:
         self.klipper_registered: list[dict[str, Any]] = []
         self.klipper_removed: list[str] = []
         self.klipper_states: dict[str, list[dict[str, Any]]] = {}
+        # Creality-Drucker, dieselben Fehler und dieselbe Strenge
+        self.creality_registered: list[dict[str, Any]] = []
+        self.creality_removed: list[str] = []
+        self.creality_states: dict[str, list[dict[str, Any]]] = {}
         self.diagnostics_bodies: list[dict[str, Any]] = []
         # True für jede Antwort, oder eine Liste: je Antwort der nächste Wert, danach False
         self.need_full: bool | list[bool] = False
@@ -238,7 +244,7 @@ class FakeSpooly:
         if self.free and path != "/me" and not path.startswith("/lan/"):
             body = {"detail": {"code": "pro_expired", "message": "Fehler"}}
             return AiohttpClientMockResponse(method, url, status=403, json=body)
-        if path.startswith("/lan/capabilities") or path.startswith("/lan/diagnostics") or path.startswith("/lan/bambu/printers") or path.startswith("/lan/klipper/printers"):
+        if path.startswith("/lan/capabilities") or path.startswith("/lan/diagnostics") or path.startswith("/lan/bambu/printers") or path.startswith("/lan/klipper/printers") or path.startswith("/lan/creality/printers"):
             return await self._lan_ha(method, url, path, data)
         if method != "GET":
             return self._write(method, url, path, data)
@@ -304,34 +310,38 @@ class FakeSpooly:
             if self.delete_error:
                 return fail(*self.delete_error)
             return ok({"ok": True})
-        if method == "POST" and path == "/lan/klipper/printers":
-            if not isinstance(data, dict) or not {"key", "name"} <= set(data) <= ANMELDEN_KLIPPER_KEYS:
-                return fail(422, "invalid_input")
-            self.klipper_registered.append(data)
-            if self.register_error:
-                return fail(*self.register_error)
-            return ok({"printer_id": "prn-lan-2", "status": "neu"})
-        if method == "DELETE" and parts[:3] == ["lan", "klipper", "printers"] and len(parts) == 4:
-            self.klipper_removed.append(parts[3])
-            if self.delete_error:
-                return fail(*self.delete_error)
-            return ok({"ok": True})
-        if method == "POST" and parts[:3] == ["lan", "klipper", "printers"] and len(parts) == 5 and parts[4] == "state":
-            if (
-                not re.fullmatch(r"[0-9a-f]{32}", parts[3])
-                or not isinstance(data, dict)
-                or not set(data) <= STATE_KLIPPER_KEYS
-                or len(data.get("jobs", [])) > 10
-                or ("raw" in data and data.get("record") is not True)
-            ):
-                return fail(422, "invalid_input")
-            self.klipper_states.setdefault(parts[3], []).append(data)
-            if self.state_exc:
-                raise self.state_exc
-            if self.state_error:
-                status, code, headers = self.state_error
-                return fail(status, code, headers)
-            return ok({"ok": True, "new": len(data.get("jobs", [])), "total": len(data.get("jobs", []))})
+        for vendor, anmelden_keys, registered, removed, states in (
+            ("klipper", ANMELDEN_KLIPPER_KEYS, self.klipper_registered, self.klipper_removed, self.klipper_states),
+            ("creality", ANMELDEN_CREALITY_KEYS, self.creality_registered, self.creality_removed, self.creality_states),
+        ):
+            if method == "POST" and path == f"/lan/{vendor}/printers":
+                if not isinstance(data, dict) or not {"key", "name"} <= set(data) <= anmelden_keys:
+                    return fail(422, "invalid_input")
+                registered.append(data)
+                if self.register_error:
+                    return fail(*self.register_error)
+                return ok({"printer_id": "prn-lan-2", "status": "neu"})
+            if method == "DELETE" and parts[:3] == ["lan", vendor, "printers"] and len(parts) == 4:
+                removed.append(parts[3])
+                if self.delete_error:
+                    return fail(*self.delete_error)
+                return ok({"ok": True})
+            if method == "POST" and parts[:3] == ["lan", vendor, "printers"] and len(parts) == 5 and parts[4] == "state":
+                if (
+                    not re.fullmatch(r"[0-9a-f]{32}", parts[3])
+                    or not isinstance(data, dict)
+                    or not set(data) <= STATE_KLIPPER_KEYS
+                    or len(data.get("jobs", [])) > 10
+                    or ("raw" in data and data.get("record") is not True)
+                ):
+                    return fail(422, "invalid_input")
+                states.setdefault(parts[3], []).append(data)
+                if self.state_exc:
+                    raise self.state_exc
+                if self.state_error:
+                    status, code, headers = self.state_error
+                    return fail(status, code, headers)
+                return ok({"ok": True, "new": len(data.get("jobs", [])), "total": len(data.get("jobs", []))})
         if method == "POST" and path == "/lan/diagnostics":
             if (
                 not isinstance(data, dict)
@@ -544,3 +554,54 @@ class FakeMoonraker:
         if antwort is None:
             return AiohttpClientMockResponse(method, url, status=404, json={})
         return AiohttpClientMockResponse(method, url, json=antwort)
+
+
+CREALITY_KEY = "c0ffee00c0ffee00c0ffee00c0ffee01"
+CREALITY_HOST = "192.168.1.70"
+CREALITY_PORT = 9999
+
+
+def creality_sub(key: str = CREALITY_KEY, title: str = "K2 Plus", **extra: Any) -> ConfigSubentryData:
+    data = {
+        CONF_VENDOR: VENDOR_CREALITY,
+        CONF_PRINTER_KEY: key,
+        CONF_HOST: CREALITY_HOST,
+        CONF_PORT: CREALITY_PORT,
+        CONF_RECORD_PRINTS: 0,
+    }
+    data.update(extra)
+    return ConfigSubentryData(data=data, subentry_type=SUBENTRY_PRINTER, title=title, unique_id=key)
+
+
+class FakeCreality:
+    """Ersetzt die Lese-Funktion des WebSockets: gibt die rohen Antworten eines Falls der Vertragsdatei zurück.
+
+    `exc` wirft einen Fehler, `aufrufe` hält fest, wohin im Takt gelesen wurde, `dateien` zählt die Abrufe, die nur
+    die Dateiliste holen (für neue Drucke).
+    """
+
+    def __init__(self, fall: dict[str, Any]) -> None:
+        self.roh: dict[str, Any] = copy.deepcopy(fall["ws"])
+        self.exc: Exception | None = None
+        self.aufrufe: list[tuple[str, int]] = []
+        self.dateien = 0
+
+    @property
+    def verlauf(self) -> list[dict[str, Any]]:
+        return self.roh["verlauf"]["historyList"]
+
+    def zustand(self, wert: int) -> None:
+        """Der Drucker meldet state (1 druckt, 0 frei) in seiner nächsten Statusmeldung."""
+        self.roh["kennung"].append({"state": wert})
+
+    async def __call__(
+        self, session: Any, host: str, port: int = CREALITY_PORT, was: tuple[str, ...] = ("verlauf", "dateien", "cfs")
+    ) -> dict[str, Any]:
+        if was == ("dateien",):
+            self.dateien += 1
+        else:
+            self.aufrufe.append((host, port))
+        if self.exc:
+            raise self.exc
+        # wie der echte Leser: die Kennung immer, sonst nur, was gefragt wurde
+        return {k: v for k, v in copy.deepcopy(self.roh).items() if k == "kennung" or k in was}
