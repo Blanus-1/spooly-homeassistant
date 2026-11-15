@@ -263,6 +263,58 @@
           "data_description": {
             "port": "The printer listens on 9999 unless you changed it."
           }
+        },
+        "prusa_manual": {
+          "title": "Add printer",
+          "description": "Address and access stay in Home Assistant. Spooly never receives them.\n\nEnter user and password, or an API key instead. With an API key, user and password are ignored.",
+          "data": {
+            "host": "Address",
+            "port": "Port",
+            "username": "User",
+            "password": "Password",
+            "api_key": "API key",
+            "model": "Model",
+            "tools": "Tools"
+          },
+          "data_description": {
+            "host": "Address or host name of the printer",
+            "port": "PrusaLink listens on 80 unless you changed it.",
+            "username": "Usually maker.",
+            "password": "The PrusaLink password of the printer.",
+            "api_key": "Optional. If you enter one, it is used instead of user and password.",
+            "model": "PrusaLink does not report the model. Pick yours.",
+            "tools": "How many tools the printer has. Usually 1, the XL has up to 5, the MMU3 5, INDX up to 8."
+          }
+        },
+        "prusa_result": {
+          "title": "Add printer",
+          "description": "Read once, everything is there.\n\n**{model}** ({status})\n\n- Firmware: {firmware}\n- Tools: {tools}\n\nA Prusa does not remember its prints. Home Assistant has to follow the whole print, otherwise the print is missing in Spooly or lands in review.\n\nGrams per tool come from the slicer. If a print is cancelled, it lands in review.",
+          "data": {
+            "name": "Name in Spooly"
+          }
+        },
+        "prusa_record": {
+          "title": "Will you help check?",
+          "description": "{model} is still beta in Spooly. A recording of the next 3 prints shows whether everything arrives correctly.\n\nIt contains the raw data of the printer, without serial number, name, address and access. Spooly deletes it after 30 days. You can stop it at any time under Configure.",
+          "data": {
+            "record": "Recording"
+          }
+        },
+        "prusa_reconfigure": {
+          "title": "Reconnect printer",
+          "description": "Enter the new address and, if needed, the new access. Spooly reads the printer once to check it.\n\nAddress and access stay in Home Assistant. Spooly never receives them.",
+          "data": {
+            "host": "Address",
+            "port": "Port",
+            "username": "User",
+            "password": "Password",
+            "api_key": "API key"
+          },
+          "data_description": {
+            "port": "PrusaLink listens on 80 unless you changed it.",
+            "password": "Leave empty to keep the current password.",
+            "api_key": "Leave empty to keep the current key."
+          }
         }
       },
       "progress": {
@@ -276,6 +328,8 @@
         "no_data": "The printer is reachable but reports nothing. Is another program reading it? Close that program, then try again.",
         "klipper_no_data": "The printer answers, but not like Moonraker. Are address and port correct?",
         "creality_no_data": "The printer answers, but not like a Creality. Are address and port correct?",
+        "prusa_wrong_login": "The printer rejects the login. Are user and password or the API key correct?",
+        "prusa_no_data": "The printer answers, but not like PrusaLink. Are address and port correct?",
         "invalid_host": "This is not an address in your home network. Enter the IP address or the name of the printer.",
         "invalid_serial": "The serial number has 8 to 32 letters and digits.",
         "invalid_name": "The name needs 1 to 80 characters.",
@@ -293,7 +347,8 @@
         "already_configured": "This printer is already set up.",
         "bridge_active": "This printer already runs through the Spooly bridge. A printer can only use one way.",
         "klipper_cloud_active": "This printer already runs through your Creality account in Spooly.",
-        "creality_cloud_active": "Your Creality account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice."
+        "creality_cloud_active": "Your Creality account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice.",
+        "prusa_cloud_active": "Your Prusa account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice."
       },
       "create_entry": {
         "default": "{name} has been added. It now appears in Spooly under Printers, with live display and material slots."
@@ -353,7 +408,8 @@
           "reauth_needed": "Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
           "bridge_active": "This printer already runs through the Spooly bridge. A printer can only use one way.",
           "klipper_cloud_active": "This printer already runs through your Creality account in Spooly.",
-          "creality_cloud_active": "Your Creality account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice."
+          "creality_cloud_active": "Your Creality account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice.",
+          "prusa_cloud_active": "Your Prusa account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice."
         }
       }
     }
@@ -647,7 +703,8 @@
       "options": {
         "bambu": "Bambu Lab",
         "klipper": "Klipper (Snapmaker U1 and others)",
-        "creality": "Creality (K1, K2)"
+        "creality": "Creality (K1, K2)",
+        "prusa": "Prusa (PrusaLink)"
       }
     },
     "record": {

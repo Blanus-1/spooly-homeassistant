@@ -29,6 +29,24 @@ VENDOR_KLIPPER = "klipper"
 # Creality (K1, K2): WebSocket im Heimnetz, Port 9999, ohne Zugangsdaten
 VENDOR_CREALITY = "creality"
 DEFAULT_CREALITY_PORT = 9999
+# Prusa (PrusaLink): HTTP im Heimnetz, Port 80, Zugang mit Benutzer und Passwort (homeassistant.const) oder API-Key (CONF_API_KEY)
+VENDOR_PRUSA = "prusa"
+DEFAULT_PRUSA_PORT = 80
+# PrusaLink nennt weder Modell noch Zahl der Werkzeuge: der Nutzer wählt sie im Dialog
+CONF_TOOLS = "tools"
+DEFAULT_PRUSA_USER = "maker"
+MAX_TOOLS = 8
+PRUSA_MODELS = (
+    "MINI",
+    "MK3.5",
+    "MK3.9",
+    "MK4",
+    "MK4S",
+    "MK4S mit MMU3",
+    "XL",
+    "Core One",
+    "Core One mit INDX",
+)
 
 # Dialog "Drucker hinzufügen": Felder, Auswahlwert, längster Name, so viele Drucke zeichnet Spooly bei einem Beta-Modell mit
 CONF_PRINTER = "printer"
@@ -37,7 +55,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.6.0b1"
+VERSION = "0.7.0b1"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 

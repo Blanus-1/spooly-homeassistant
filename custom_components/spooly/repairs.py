@@ -18,10 +18,12 @@ from .const import (
     VENDOR_BAMBU,
     VENDOR_CREALITY,
     VENDOR_KLIPPER,
+    VENDOR_PRUSA,
 )
 from .drucker_flow import anmelden
 from .drucker_flow_creality import anmelden_creality
 from .drucker_flow_klipper import anmelden_klipper
+from .drucker_flow_prusa import anmelden_prusa
 
 PREFIX = "printer_removed_"
 
@@ -116,6 +118,10 @@ class PrinterRemovedFlow(RepairsFlow):
         elif vendor == VENDOR_CREALITY:
             fehler = await anmelden_creality(
                 coordinator.client, sub.data[CONF_PRINTER_KEY], sub.title, None, sub.data.get(CONF_MODEL)
+            )
+        elif vendor == VENDOR_PRUSA:
+            fehler = await anmelden_prusa(
+                coordinator.client, sub.data[CONF_PRINTER_KEY], sub.title, None, None, sub.data.get(CONF_MODEL)
             )
         else:
             fehler = await anmelden(
