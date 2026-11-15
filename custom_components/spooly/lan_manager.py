@@ -29,11 +29,13 @@ from .const import (
     VENDOR_BAMBU,
     VENDOR_CREALITY,
     VENDOR_KLIPPER,
+    VENDOR_PRUSA,
     VERSION,
 )
 from .creality_drucker import CrealityDrucker
 from .drucker import Drucker
 from .klipper_drucker import KlipperDrucker
+from .prusa_drucker import PrusaDrucker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,6 +51,7 @@ HERSTELLER: dict[str, tuple[type[Drucker] | type[KlipperDrucker], str]] = {
     VENDOR_BAMBU: (Drucker, CONF_SERIAL),
     VENDOR_KLIPPER: (KlipperDrucker, CONF_PRINTER_KEY),
     VENDOR_CREALITY: (CrealityDrucker, CONF_PRINTER_KEY),
+    VENDOR_PRUSA: (PrusaDrucker, CONF_PRINTER_KEY),
 }
 
 
@@ -83,6 +86,8 @@ async def _abmelden(client: SpoolyClient, gespeichert: str) -> None:
         await client.remove_klipper_printer(gespeichert.split(":", 1)[1])
     elif gespeichert.startswith(f"{VENDOR_CREALITY}:"):
         await client.remove_creality_printer(gespeichert.split(":", 1)[1])
+    elif gespeichert.startswith(f"{VENDOR_PRUSA}:"):
+        await client.remove_prusa_printer(gespeichert.split(":", 1)[1])
     else:
         await client.remove_bambu_printer(gespeichert)
 

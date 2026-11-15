@@ -13,6 +13,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -27,6 +28,7 @@ from custom_components.spooly.const import (
     CONF_PRINTER_KEY,
     CONF_RECORD_PRINTS,
     CONF_SERIAL,
+    CONF_TOOLS,
     CONF_URL,
     CONF_VENDOR,
     DEFAULT_URL,
@@ -34,6 +36,7 @@ from custom_components.spooly.const import (
     VENDOR_BAMBU,
     VENDOR_CREALITY,
     VENDOR_KLIPPER,
+    VENDOR_PRUSA,
 )
 
 KEY = "spk_geheimer_testschluessel_0815"
@@ -43,6 +46,7 @@ ANMELDEN_KEYS = {"serial", "name", "model", "firmware"}
 STATE_KEYS = {"print", "info", "prev_gcode_state", "started_at", "connection", "record"}
 ANMELDEN_KLIPPER_KEYS = {"key", "name", "hostname", "firmware"}
 ANMELDEN_CREALITY_KEYS = {"key", "name", "hostname", "firmware", "model"}
+ANMELDEN_PRUSA_KEYS = ANMELDEN_CREALITY_KEYS
 STATE_KLIPPER_KEYS = {
     "live", "heads_state", "map_table", "printer_state", "tool_count", "firmware", "firmware_version", "jobs", "record", "raw",
 }
@@ -160,6 +164,10 @@ class FakeSpooly:
         self.creality_registered: list[dict[str, Any]] = []
         self.creality_removed: list[str] = []
         self.creality_states: dict[str, list[dict[str, Any]]] = {}
+        # Prusa-Drucker, dieselben Fehler und dieselbe Strenge
+        self.prusa_registered: list[dict[str, Any]] = []
+        self.prusa_removed: list[str] = []
+        self.prusa_states: dict[str, list[dict[str, Any]]] = {}
         self.diagnostics_bodies: list[dict[str, Any]] = []
         # True für jede Antwort, oder eine Liste: je Antwort der nächste Wert, danach False
         self.need_full: bool | list[bool] = False
@@ -244,7 +252,7 @@ class FakeSpooly:
         if self.free and path != "/me" and not path.startswith("/lan/"):
             body = {"detail": {"code": "pro_expired", "message": "Fehler"}}
             return AiohttpClientMockResponse(method, url, status=403, json=body)
-        if path.startswith("/lan/capabilities") or path.startswith("/lan/diagnostics") or path.startswith("/lan/bambu/printers") or path.startswith("/lan/klipper/printers") or path.startswith("/lan/creality/printers"):
+        if path.startswith("/lan/capabilities") or path.startswith("/lan/diagnostics") or path.startswith("/lan/bambu/printers") or path.startswith("/lan/klipper/printers") or path.startswith("/lan/creality/printers") or path.startswith("/lan/prusa/printers"):
             return await self._lan_ha(method, url, path, data)
         if method != "GET":
             return self._write(method, url, path, data)
@@ -313,6 +321,7 @@ class FakeSpooly:
         for vendor, anmelden_keys, registered, removed, states in (
             ("klipper", ANMELDEN_KLIPPER_KEYS, self.klipper_registered, self.klipper_removed, self.klipper_states),
             ("creality", ANMELDEN_CREALITY_KEYS, self.creality_registered, self.creality_removed, self.creality_states),
+            ("prusa", ANMELDEN_PRUSA_KEYS, self.prusa_registered, self.prusa_removed, self.prusa_states),
         ):
             if method == "POST" and path == f"/lan/{vendor}/printers":
                 if not isinstance(data, dict) or not {"key", "name"} <= set(data) <= anmelden_keys:
@@ -605,3 +614,86 @@ class FakeCreality:
             raise self.exc
         # wie der echte Leser: die Kennung immer, sonst nur, was gefragt wurde
         return {k: v for k, v in copy.deepcopy(self.roh).items() if k == "kennung" or k in was}
+
+
+PRUSA_KEY = "c0ffee00c0ffee00c0ffee00c0ffee21"
+PRUSA_HOST = "192.168.1.80"
+PRUSA_PORT = 80
+PRUSA_USER = "maker"
+PRUSA_PASSWORT = "geheimes-prusa-passwort"
+PRUSA_API_KEY = "geheimer-prusa-key"
+
+
+def prusa_sub(key: str = PRUSA_KEY, title: str = "XL Werkstatt", **extra: Any) -> ConfigSubentryData:
+    data = {
+        CONF_VENDOR: VENDOR_PRUSA,
+        CONF_PRINTER_KEY: key,
+        CONF_HOST: PRUSA_HOST,
+        CONF_PORT: PRUSA_PORT,
+        CONF_USERNAME: PRUSA_USER,
+        CONF_PASSWORD: PRUSA_PASSWORT,
+        CONF_MODEL: "Prusa XL",
+        CONF_TOOLS: 5,
+        CONF_RECORD_PRINTS: 0,
+    }
+    data.update(extra)
+    return ConfigSubentryData(data=data, subentry_type=SUBENTRY_PRINTER, title=title, unique_id=key)
+
+
+class FakePrusaLink:
+    """Beantwortet die Aufrufe an PrusaLink aus einem Fall der Vertragsdatei, eine Beobachtung nach der anderen.
+
+    `zeige(i)` stellt die i-te Beobachtung ein, `frei()` lässt den Drucker im Leerlauf ohne Job antworten.
+    `http` lässt jeden Pfad mit diesem Statuscode antworten, `exc` wirft einen Netzwerkfehler.
+    """
+
+    def __init__(self, aioclient_mock: AiohttpClientMocker, fall: dict[str, Any]) -> None:
+        p = copy.deepcopy(fall["prusalink"])
+        self.version, self.info, self.datei = p["version"], p["info"], p["datei"]
+        self.beobachtungen: list[dict[str, Any]] = p["beobachtungen"]
+        self.status: dict[str, Any] = {}
+        self.job: dict[str, Any] | None = None
+        self.zeige(0)
+        self.http: int | None = None
+        self.exc: Exception | None = None
+        # alle Aufrufe als Pfad, dazu die Kopfzeile X-Api-Key je Aufruf; Datei-Infos zählt `dateien` extra
+        self.paths: list[str] = []
+        self.keys: list[str | None] = []
+        self.dateien = 0
+        self.mock = aioclient_mock
+        self.auch_unter(PRUSA_HOST)
+
+    def auch_unter(self, host: str) -> None:
+        """Dieselbe Attrappe antwortet auch unter einer anderen Adresse (für Neu verbinden)."""
+        self.mock.get(re.compile(re.escape(f"http://{host}") + r"(:\d+)?/"), side_effect=self._handle)
+
+    def zeige(self, i: int) -> None:
+        b = copy.deepcopy(self.beobachtungen[i])
+        self.status, self.job = b["status"], b["job"]
+
+    def frei(self, zustand: str = "IDLE") -> None:
+        self.status, self.job = {"printer": {"state": zustand}}, None
+
+    async def _handle(self, method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        headers = dict(self.mock.mock_calls[-1][3] or {})
+        self.paths.append(url.path)
+        self.keys.append(headers.get("X-Api-Key"))
+        if self.exc:
+            raise self.exc
+        if self.http:
+            return AiohttpClientMockResponse(method, url, status=self.http, json={})
+        if url.path == "/api/version":
+            return AiohttpClientMockResponse(method, url, json=self.version)
+        if url.path == "/api/v1/info":
+            return AiohttpClientMockResponse(method, url, json=self.info)
+        if url.path == "/api/v1/status":
+            return AiohttpClientMockResponse(method, url, json=self.status)
+        if url.path == "/api/v1/job":
+            if self.job is None:
+                return AiohttpClientMockResponse(method, url, status=204)
+            return AiohttpClientMockResponse(method, url, json=self.job)
+        if url.path.startswith("/api/v1/files/"):
+            self.dateien += 1
+            if url.path == f"/api/v1/files/usb/{self.datei['name']}":
+                return AiohttpClientMockResponse(method, url, json=self.datei)
+        return AiohttpClientMockResponse(method, url, status=404, json={})

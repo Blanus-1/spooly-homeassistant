@@ -75,6 +75,8 @@ class KlipperDrucker:
     """Ein Klipper-Drucker mit Moonraker, der in einem Unter-Eintrag steht."""
 
     vendor = VENDOR_KLIPPER
+    # True: nach einer Ablehnung durch Spooly wartet nur das Senden, das Lesen läuft weiter (für Drucker ohne Verlauf)
+    _liest_in_pause = False
 
     def __init__(
         self,
@@ -234,7 +236,7 @@ class KlipperDrucker:
             return
         if self._task is not None and not self._task.done():
             return
-        if time.time() < self._pause_bis:
+        if time.time() < self._pause_bis and not (self._liest_in_pause and self._angemeldet):
             return
         self._task = self._hass.async_create_task(self._lauf(), f"spooly {self.vendor} {self.subentry_id}")
 
