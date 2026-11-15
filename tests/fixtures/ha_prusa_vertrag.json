@@ -1,0 +1,362 @@
+{
+  "anmelden_antwort": {"printer_id": "lan_a1b2c3d4e5", "status": "neu"},
+  "abmelden": {
+    "methode": "DELETE",
+    "pfad": "/api/v1/lan/prusa/printers/c0ffee00c0ffee00c0ffee00c0ffee11",
+    "antwort": {"ok": true}
+  },
+  "stand_antwort": {"ok": true, "new": 1, "total": 1},
+  "regeln": {
+    "quelle": "prusalink: Antworten im Aufbau der offiziellen PrusaLink-Beschreibung (GET /api/version, /api/v1/info, /api/v1/status, /api/v1/job, /api/v1/files/<Speicher>/<Pfad>). Die Werte sind Beispiele, keine Mitschnitte eines echten Druckers. integration: was die Integration selbst beisteuert, weil die Beschreibung es nicht nennt.",
+    "jobs": "Ein Druck je mitverfolgtem Job (PrusaLink merkt sich keine Drucke), höchstens 10. job_id = id des Jobs als Text, filename = display_name der Datei. status aus dem Endzustand des Jobs: FINISHED completed, STOPPED cancelled, ERROR error, ein Job, der ohne Endzustand verschwindet (Strom, Neustart), interrupted. start_time = erste Sicht (gesehen_um) minus time_printing, print_duration = time_printing in der letzten Sicht, end_time = start_time plus print_duration. Kein filament_used_mm: PrusaLink misst nicht, was wirklich verbraucht wurde. Ohne diese Messung bucht Spooly einen gestoppten oder unterbrochenen Druck nie still, er landet in der Nachkontrolle.",
+    "metadata": "metadata.filament_type und raw_gcode_metadata.filament_type = filament_type per tool mit ; verbunden (ohne diese Liste filament_type), raw_gcode_metadata.filament_weight = filament used [g] per tool mit ; verbunden (ohne Liste filament used [g]) mit zwei Nachkommastellen, filament_weight_total und metadata.filament_weight_total_g = Summe. Keine Farbe: PrusaLink nennt keine.",
+    "zuordnung": "Keine kopf_tabelle und kein heads_state: Werkzeug n ist Kopf n, die Spule im Kopf legt der Nutzer in Spooly fest.",
+    "tool_count": "Zahl der Werkzeuge (XL 5, MK4S 1). Die Beschreibung nennt kein Feld dafür: die Integration setzt sie aus dem Modell oder der Länge der per-tool-Listen der Datei.",
+    "model": "Die Beschreibung nennt kein Modellfeld (Info hat mmu, name, location, nozzle_diameter, serial, hostname). Die Integration füllt model aus einer anderen Quelle, sonst null und Spooly zeigt Prusa.",
+    "live": "state aus printer.state: PRINTING printing, PAUSED und ATTENTION paused, IDLE, BUSY und READY standby, FINISHED complete, STOPPED cancelled, ERROR error. filename = display_name, progress = Prozent des Jobs, remain_minutes = time_remaining durch 60, print_duration = time_printing. printer_state = derselbe Zustand.",
+    "firmware": "firmware aus GET /api/version. Seriennummer, Adresse, Host und Zugang gehen nie an Spooly (hostname aus Info ist nur der Name im Heimnetz)."
+  },
+  "faelle": {
+    "xl_drei_werkzeuge": {
+      "beschreibung": "Prusa XL mit fünf Werkzeugen, ein fertiger Druck mit drei benutzten (Werkzeug 1, 2 und 4). Antworten im Aufbau der offiziellen Beschreibung, Werte zusammengesetzt.",
+      "anmelden": {
+        "key": "c0ffee00c0ffee00c0ffee00c0ffee11",
+        "name": "XL Werkstatt",
+        "hostname": "prusa-xl.lan",
+        "firmware": "6.1.3-6417",
+        "model": "Prusa XL"
+      },
+      "integration": {"model": "Prusa XL", "werkzeuge": 5},
+      "prusalink": {
+        "version": {
+          "api": "1.0.0",
+          "version": "0.7.0",
+          "printer": "1.3.1",
+          "text": "PrusaLink 0.7.0",
+          "firmware": "6.1.3-6417",
+          "sdk": "0.7.0",
+          "capabilities": {"upload-by-put": true}
+        },
+        "info": {
+          "mmu": false,
+          "name": "XL Werkstatt",
+          "location": "Werkstatt",
+          "farm_mode": false,
+          "nozzle_diameter": 0.4,
+          "min_extrusion_temp": 170,
+          "serial": "CZPX0000X000XC00000",
+          "sd_ready": true,
+          "active_camera": false,
+          "hostname": "prusa-xl.lan",
+          "port": "/dev/tty",
+          "network_error_chime": true
+        },
+        "datei": {
+          "name": "VASE_X~1.BGC",
+          "display_name": "Vase_0.2mm_PLA-PETG_XLIS_3h10m.bgcode",
+          "read_only": false,
+          "size": 2393142,
+          "type": "PRINT_FILE",
+          "m_timestamp": 1793600000,
+          "refs": {
+            "download": "/api/files/usb/VASE_X~1.BGC/raw",
+            "icon": "/api/thumbnails/usb/VASE_X~1.BGC.small.png",
+            "thumbnail": "/api/thumbnails/usb/VASE_X~1.BGC.orig.png"
+          },
+          "meta": {
+            "bed_temperature": 60,
+            "temperature": 215,
+            "estimated_print_time": 11800,
+            "filament used [cm3]": 40.0,
+            "filament used [g]": 49.75,
+            "filament used [g] per tool": [12.4, 6.25, 0.0, 31.1, 0.0],
+            "filament used [mm]": 16630.8,
+            "filament used [mm] per tool": [4157.5, 2046.0, 0.0, 10427.3, 0.0],
+            "filament_type": "PLA",
+            "filament_type per tool": ["PLA", "PETG", "PLA", "PLA", "PLA"],
+            "layer_height": 0.2,
+            "nozzle_diameter": 0.4,
+            "printer_model": "XL"
+          }
+        },
+        "beobachtungen": [
+          {
+            "gesehen_um": 1793606400,
+            "status": {
+              "job": {"id": 77, "progress": 5.0, "time_remaining": 11100, "time_printing": 600},
+              "printer": {
+                "state": "PRINTING",
+                "temp_nozzle": 214.9,
+                "target_nozzle": 215.0,
+                "temp_bed": 59.5,
+                "target_bed": 60.0,
+                "axis_z": 1.4,
+                "flow": 100,
+                "speed": 100,
+                "fan_hotend": 5200,
+                "fan_print": 4100
+              }
+            },
+            "job": {
+              "id": 77,
+              "state": "PRINTING",
+              "progress": 5.0,
+              "time_remaining": 11100,
+              "time_printing": 600,
+              "file": {
+                "name": "VASE_X~1.BGC",
+                "display_name": "Vase_0.2mm_PLA-PETG_XLIS_3h10m.bgcode",
+                "path": "/usb",
+                "display_path": "/USB",
+                "size": 2393142,
+                "m_timestamp": 1793600000
+              }
+            }
+          },
+          {
+            "gesehen_um": 1793617700,
+            "status": {
+              "job": {"id": 77, "progress": 100.0, "time_remaining": 0, "time_printing": 11250},
+              "printer": {
+                "state": "FINISHED",
+                "temp_nozzle": 38.2,
+                "target_nozzle": 0.0,
+                "temp_bed": 41.0,
+                "target_bed": 0.0,
+                "axis_z": 60.0,
+                "flow": 100,
+                "speed": 100,
+                "fan_hotend": 0,
+                "fan_print": 0
+              }
+            },
+            "job": {
+              "id": 77,
+              "state": "FINISHED",
+              "progress": 100.0,
+              "time_remaining": 0,
+              "time_printing": 11250,
+              "file": {
+                "name": "VASE_X~1.BGC",
+                "display_name": "Vase_0.2mm_PLA-PETG_XLIS_3h10m.bgcode",
+                "path": "/usb",
+                "display_path": "/USB",
+                "size": 2393142,
+                "m_timestamp": 1793600000
+              }
+            }
+          }
+        ]
+      },
+      "state_laufend": {
+        "live": {
+          "state": "printing",
+          "filename": "Vase_0.2mm_PLA-PETG_XLIS_3h10m.bgcode",
+          "progress": 5.0,
+          "remain_minutes": 185.0,
+          "print_duration": 600
+        },
+        "printer_state": "printing",
+        "tool_count": 5,
+        "firmware": "6.1.3-6417"
+      },
+      "state": {
+        "live": {
+          "state": "complete",
+          "filename": "Vase_0.2mm_PLA-PETG_XLIS_3h10m.bgcode",
+          "progress": 100.0,
+          "remain_minutes": 0.0,
+          "print_duration": 11250
+        },
+        "printer_state": "complete",
+        "tool_count": 5,
+        "firmware": "6.1.3-6417",
+        "jobs": [
+          {
+            "job_id": "77",
+            "filename": "Vase_0.2mm_PLA-PETG_XLIS_3h10m.bgcode",
+            "status": "completed",
+            "start_time": 1793605800,
+            "end_time": 1793617050,
+            "print_duration": 11250,
+            "metadata": {"filament_type": "PLA;PETG;PLA;PLA;PLA", "filament_weight_total_g": 49.75},
+            "raw_gcode_metadata": {
+              "filament_type": "PLA;PETG;PLA;PLA;PLA",
+              "filament_weight": "12.40;6.25;0.00;31.10;0.00",
+              "filament_weight_total": 49.75
+            }
+          }
+        ]
+      }
+    },
+    "mk4s_gestoppt": {
+      "beschreibung": "Prusa MK4S mit einem Werkzeug, ein Druck, den der Nutzer am Drucker gestoppt hat (STOPPED). Antworten im Aufbau der offiziellen Beschreibung, Werte zusammengesetzt.",
+      "anmelden": {
+        "key": "c0ffee00c0ffee00c0ffee00c0ffee12",
+        "name": "MK4S Keller",
+        "hostname": "prusa-mk4s.lan",
+        "firmware": "6.1.3-6417",
+        "model": "Prusa MK4S"
+      },
+      "integration": {"model": "Prusa MK4S", "werkzeuge": 1},
+      "prusalink": {
+        "version": {
+          "api": "1.0.0",
+          "version": "0.7.0",
+          "printer": "1.3.1",
+          "text": "PrusaLink 0.7.0",
+          "firmware": "6.1.3-6417",
+          "sdk": "0.7.0",
+          "capabilities": {"upload-by-put": true}
+        },
+        "info": {
+          "mmu": false,
+          "name": "MK4S Keller",
+          "location": "Keller",
+          "farm_mode": false,
+          "nozzle_diameter": 0.4,
+          "min_extrusion_temp": 170,
+          "serial": "CZPX0000X000XC00001",
+          "sd_ready": true,
+          "active_camera": false,
+          "hostname": "prusa-mk4s.lan",
+          "port": "/dev/tty",
+          "network_error_chime": true
+        },
+        "datei": {
+          "name": "HALTER~1.BGC",
+          "display_name": "Halter_0.2mm_PETG_MK4S_1h30m.bgcode",
+          "read_only": false,
+          "size": 845120,
+          "type": "PRINT_FILE",
+          "m_timestamp": 1793900000,
+          "refs": {
+            "download": "/api/files/usb/HALTER~1.BGC/raw",
+            "icon": "/api/thumbnails/usb/HALTER~1.BGC.small.png",
+            "thumbnail": "/api/thumbnails/usb/HALTER~1.BGC.orig.png"
+          },
+          "meta": {
+            "bed_temperature": 85,
+            "temperature": 240,
+            "estimated_print_time": 5400,
+            "filament used [cm3]": 11.18,
+            "filament used [g]": 14.2,
+            "filament used [mm]": 4648.6,
+            "filament_type": "PETG",
+            "layer_height": 0.2,
+            "nozzle_diameter": 0.4,
+            "printer_model": "MK4S"
+          }
+        },
+        "beobachtungen": [
+          {
+            "gesehen_um": 1793903400,
+            "status": {
+              "job": {"id": 12, "progress": 8.0, "time_remaining": 4860, "time_printing": 480},
+              "printer": {
+                "state": "PRINTING",
+                "temp_nozzle": 239.8,
+                "target_nozzle": 240.0,
+                "temp_bed": 84.6,
+                "target_bed": 85.0,
+                "axis_z": 1.0,
+                "flow": 100,
+                "speed": 100,
+                "fan_hotend": 5100,
+                "fan_print": 3800
+              }
+            },
+            "job": {
+              "id": 12,
+              "state": "PRINTING",
+              "progress": 8.0,
+              "time_remaining": 4860,
+              "time_printing": 480,
+              "file": {
+                "name": "HALTER~1.BGC",
+                "display_name": "Halter_0.2mm_PETG_MK4S_1h30m.bgcode",
+                "path": "/usb",
+                "display_path": "/USB",
+                "size": 845120,
+                "m_timestamp": 1793900000
+              }
+            }
+          },
+          {
+            "gesehen_um": 1793904900,
+            "status": {
+              "job": {"id": 12, "progress": 31.0, "time_remaining": 0, "time_printing": 1710},
+              "printer": {
+                "state": "STOPPED",
+                "temp_nozzle": 180.3,
+                "target_nozzle": 0.0,
+                "temp_bed": 70.1,
+                "target_bed": 0.0,
+                "axis_z": 20.0,
+                "flow": 100,
+                "speed": 100,
+                "fan_hotend": 5000,
+                "fan_print": 0
+              }
+            },
+            "job": {
+              "id": 12,
+              "state": "STOPPED",
+              "progress": 31.0,
+              "time_remaining": 0,
+              "time_printing": 1710,
+              "file": {
+                "name": "HALTER~1.BGC",
+                "display_name": "Halter_0.2mm_PETG_MK4S_1h30m.bgcode",
+                "path": "/usb",
+                "display_path": "/USB",
+                "size": 845120,
+                "m_timestamp": 1793900000
+              }
+            }
+          }
+        ]
+      },
+      "state_laufend": {
+        "live": {
+          "state": "printing",
+          "filename": "Halter_0.2mm_PETG_MK4S_1h30m.bgcode",
+          "progress": 8.0,
+          "remain_minutes": 81.0,
+          "print_duration": 480
+        },
+        "printer_state": "printing",
+        "tool_count": 1,
+        "firmware": "6.1.3-6417"
+      },
+      "state": {
+        "live": {
+          "state": "cancelled",
+          "filename": "Halter_0.2mm_PETG_MK4S_1h30m.bgcode",
+          "progress": 31.0,
+          "remain_minutes": 0.0,
+          "print_duration": 1710
+        },
+        "printer_state": "cancelled",
+        "tool_count": 1,
+        "firmware": "6.1.3-6417",
+        "jobs": [
+          {
+            "job_id": "12",
+            "filename": "Halter_0.2mm_PETG_MK4S_1h30m.bgcode",
+            "status": "cancelled",
+            "start_time": 1793902920,
+            "end_time": 1793904630,
+            "print_duration": 1710,
+            "metadata": {"filament_type": "PETG", "filament_weight_total_g": 14.2},
+            "raw_gcode_metadata": {
+              "filament_type": "PETG",
+              "filament_weight": "14.20",
+              "filament_weight_total": 14.2
+            }
+          }
+        ]
+      }
+    }
+  }
+}
