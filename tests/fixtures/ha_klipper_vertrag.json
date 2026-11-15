@@ -1,0 +1,224 @@
+{
+  "anmelden_antwort": {"printer_id": "lan_a1b2c3d4e5", "status": "neu"},
+  "abmelden": {
+    "methode": "DELETE",
+    "pfad": "/api/v1/lan/klipper/printers/0123456789abcdef0123456789abcdef",
+    "antwort": {"ok": true}
+  },
+  "stand_antwort": {"ok": true, "new": 1, "total": 1},
+  "faelle": {
+    "u1_mehrfarb": {
+      "beschreibung": "Snapmaker U1 mit vier Köpfen: ein abgeschlossener Mehrfarb-Druck im Verlauf, gerade läuft ein weiterer",
+      "anmelden": {
+        "key": "0123456789abcdef0123456789abcdef",
+        "name": "Snapmaker U1",
+        "hostname": "snapmaker-u1",
+        "firmware": "v0.12.0-1049-g8b7d0e1"
+      },
+      "moonraker": {
+        "printer_info": {
+          "result": {"state": "ready", "hostname": "snapmaker-u1", "software_version": "v0.12.0-1049-g8b7d0e1"}
+        },
+        "objects_list": {
+          "result": {"objects": ["heater_bed", "extruder", "extruder1", "extruder2", "extruder3", "fan"]}
+        },
+        "objects_query": {
+          "result": {
+            "eventtime": 1,
+            "status": {
+              "print_task_config": {
+                "filament_vendor": ["Snapmaker", "Snapmaker", "NONE", "Generic"],
+                "filament_type": ["PLA", "PETG", "NONE", "PLA"],
+                "filament_sub_type": ["Basic", "HF", "NONE", "Silk"],
+                "filament_color_rgba": ["000000FF", "D3232AFF", "FFFFFFFF", "1E88E5FF"],
+                "filament_official": [true, true, false, false],
+                "filament_sku": [12001, 13007, 0, 0],
+                "filament_exist": [true, true, false, true],
+                "extruder_map_table": [0, 1, 2, 3, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                "reprint_info": {
+                  "extruder_map_table": [3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+                }
+              },
+              "print_stats": {
+                "state": "printing",
+                "filename": "benchy.gcode",
+                "print_duration": 900,
+                "info": {"current_layer": 80, "total_layer": 190}
+              },
+              "virtual_sdcard": {"progress": 0.425},
+              "toolhead": {"extruder": "extruder1"},
+              "display_status": {"progress": 0.4}
+            }
+          }
+        },
+        "history_list": {
+          "result": {
+            "count": 1,
+            "jobs": [
+              {
+                "job_id": "00012A",
+                "filename": "benchy_4farbig.gcode",
+                "status": "completed",
+                "start_time": 1791300000.5,
+                "end_time": 1791303600.25,
+                "print_duration": 3500,
+                "filament_used": 6840.5,
+                "metadata": {
+                  "filament_type": "PLA;PLA;PETG;PLA",
+                  "filament_name": "Basic Red;Basic White;PETG Blue;Basic Yellow",
+                  "filament_colour": "#C62828;#F5F5F5;#1E88E5;#FDD835",
+                  "filament_weight": "12.3;0;8.1;0",
+                  "filament_weight_total": 20.4,
+                  "filament_total": 6840.5,
+                  "nozzle_temperature": "220;220;240;220",
+                  "bed_temperature": "60",
+                  "layer_height": 0.2,
+                  "object_height": 48
+                }
+              }
+            ]
+          }
+        },
+        "file_metadata": {
+          "benchy.gcode": {"result": {"estimated_time": 2400}}
+        }
+      },
+      "state": {
+        "live": {
+          "state": "printing",
+          "filename": "benchy.gcode",
+          "progress": 42.5,
+          "print_duration": 900,
+          "remain_minutes": 23,
+          "active_head": 2,
+          "layer": 80,
+          "total_layer": 190
+        },
+        "heads_state": [
+          {"type": "PLA", "sub_type": "Basic", "vendor": "Snapmaker", "color": "#000000", "official": true, "sku": 12001, "exist": true},
+          {"type": "PETG", "sub_type": "HF", "vendor": "Snapmaker", "color": "#d3232a", "official": true, "sku": 13007, "exist": true},
+          {"type": null, "sub_type": null, "vendor": null, "color": "#ffffff", "official": false, "sku": null, "exist": false},
+          {"type": "PLA", "sub_type": "Silk", "vendor": "Generic", "color": "#1e88e5", "official": false, "sku": null, "exist": true}
+        ],
+        "map_table": [3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "printer_state": "printing",
+        "tool_count": 4,
+        "firmware": "v0.12.0-1049-g8b7d0e1",
+        "jobs": [
+          {
+            "job_id": "00012A",
+            "filename": "benchy_4farbig.gcode",
+            "status": "completed",
+            "start_time": 1791300000.5,
+            "end_time": 1791303600.25,
+            "print_duration": 3500,
+            "filament_used_mm": 6840.5,
+            "metadata": {
+              "filament_name": "Basic Red;Basic White;PETG Blue;Basic Yellow",
+              "filament_type": "PLA;PLA;PETG;PLA",
+              "filament_total_mm": 6840.5,
+              "filament_weight_total_g": 20.4,
+              "filament_colors": null,
+              "nozzle_temps": [220, 220, 240, 220],
+              "bed_temp": 60,
+              "layer_height": 0.2,
+              "object_height": 48
+            },
+            "raw_gcode_metadata": {
+              "filament_type": "PLA;PLA;PETG;PLA",
+              "filament_name": "Basic Red;Basic White;PETG Blue;Basic Yellow",
+              "filament_colour": "#C62828;#F5F5F5;#1E88E5;#FDD835",
+              "filament_weight": "12.3;0;8.1;0",
+              "filament_weight_total": 20.4,
+              "filament_total": 6840.5,
+              "nozzle_temperature": "220;220;240;220",
+              "bed_temperature": "60",
+              "layer_height": 0.2,
+              "object_height": 48
+            }
+          }
+        ]
+      }
+    },
+    "klipper_eine_duese": {
+      "beschreibung": "Klipper mit einer Düse: der letzte Druck ist fertig, die Metadaten kommen aus der Datei",
+      "anmelden": {
+        "key": "fedcba9876543210fedcba9876543210",
+        "name": "voron-2-4",
+        "hostname": "voron-2-4",
+        "firmware": "v0.11.0-398-g5c2d1ab"
+      },
+      "moonraker": {
+        "printer_info": {
+          "result": {"state": "ready", "hostname": "voron-2-4", "software_version": "v0.11.0-398-g5c2d1ab"}
+        },
+        "objects_list": {
+          "result": {"objects": ["extruder", "heater_bed", "extruder_stepper foo", "print_stats", "toolhead", "virtual_sdcard"]}
+        },
+        "objects_query": {
+          "result": {
+            "eventtime": 1,
+            "status": {
+              "print_stats": {
+                "state": "complete",
+                "filename": "weg.gcode",
+                "print_duration": 1500,
+                "info": {"current_layer": 100, "total_layer": 100}
+              },
+              "virtual_sdcard": {"progress": 1},
+              "toolhead": {"extruder": "extruder"}
+            }
+          }
+        },
+        "history_list": {
+          "result": {
+            "count": 1,
+            "jobs": [
+              {
+                "job_id": "7",
+                "filename": "weg.gcode",
+                "status": "completed",
+                "start_time": 1791200000.0,
+                "end_time": 1791201500.0,
+                "print_duration": 1500,
+                "filament_used": 1234
+              }
+            ]
+          }
+        },
+        "file_metadata": {
+          "weg.gcode": {"result": {"filament_type": "PETG", "filament_weight_total": "15.5", "nozzle_temps": [235]}}
+        }
+      },
+      "state": {
+        "live": {"state": "complete", "filename": "weg.gcode", "progress": 100, "print_duration": 1500},
+        "printer_state": "complete",
+        "tool_count": 1,
+        "firmware": "v0.11.0-398-g5c2d1ab",
+        "jobs": [
+          {
+            "job_id": "7",
+            "filename": "weg.gcode",
+            "status": "completed",
+            "start_time": 1791200000.0,
+            "end_time": 1791201500.0,
+            "print_duration": 1500,
+            "filament_used_mm": 1234,
+            "metadata": {
+              "filament_name": null,
+              "filament_type": "PETG",
+              "filament_total_mm": null,
+              "filament_weight_total_g": 15.5,
+              "filament_colors": null,
+              "nozzle_temps": [235],
+              "bed_temp": null,
+              "layer_height": null,
+              "object_height": null
+            },
+            "raw_gcode_metadata": {"filament_type": "PETG", "filament_weight_total": "15.5", "nozzle_temps": [235]}
+          }
+        ]
+      }
+    }
+  }
+}
