@@ -169,13 +169,14 @@ def reachable(ip: str) -> bool:
     return True
 
 
-def connect_printer(ip: str, code: str) -> BambuFtps:
+def connect_printer(ip: str, code: str, certs: list[str] | None = None) -> BambuFtps:
     if not lan_address(ip):
         raise OSError("not a home network address")
-    ctx = ssl.create_default_context()
-    # der Drucker hat ein selbst signiertes Zertifikat
-    # shortcut: das Zertifikat wird nicht geprüft, wer im Heimnetz die Adresse des Druckers übernimmt, bekäme den Code; bei Bedarf Fingerabdruck beim ersten Kontakt merken
-    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    from . import tls  # tls braucht lan_address von hier
+
+    # mit certs gilt nur das gemerkte Zertifikat des Druckers
+    # shortcut: ohne certs (Drucker, deren Daten vom Server kommen) wird das Zertifikat nicht geprüft, wer im Heimnetz die Adresse übernimmt, bekäme den Code; bei Bedarf das Zertifikat beim ersten Kontakt merken und hier übergeben
+    ctx = tls.kontext(certs)
     ftp = BambuFtps(context=ctx, timeout=TIMEOUT)
     try:
         ftp.connect(ip, PORT)
