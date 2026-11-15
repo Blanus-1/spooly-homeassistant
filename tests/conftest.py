@@ -12,9 +12,10 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 
 @pytest.fixture(autouse=True)
 def oauth_components(hass):
-    # auth und my stehen im Manifest; hier gilt "my" als geladen, ohne das Frontend zu starten
+    # auth, my und zeroconf stehen im Manifest; hier gelten sie als geladen, ohne Frontend und ohne Netzwerk
     mock_component(hass, "auth")
     mock_component(hass, "my")
+    mock_component(hass, "zeroconf")
 
 
 @pytest.fixture
