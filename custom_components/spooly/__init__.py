@@ -23,6 +23,7 @@ from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
 from .drucker import async_remove_lan
 from .entity import device_ids, hub_device
 from .oauth import SpoolyImplementation, origin, token_getter
+from .repairs import async_clear_issues, async_report_removed, async_sync_issues
 from .services import async_register_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -57,6 +58,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bo
     coordinator.hub_device_id = hub.id
 
     entry.runtime_data = coordinator
+    # wird ein Drucker in Spooly entfernt, bietet Home Assistant Löschen oder Wieder-Anmelden an
+    coordinator.lan.on_removed = lambda subentry_id: async_report_removed(hass, entry, subentry_id)
+    entry.async_on_unload(lambda: async_clear_issues(hass, entry))
     # die lokalen Drucker laufen vor den Plattformen, damit ihre Sensoren gleich da sind
     await coordinator.lan.async_start()
     entry.async_on_unload(coordinator.lan.async_stop)
@@ -70,6 +74,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bo
 
 async def _async_entry_updated(hass: HomeAssistant, entry: SpoolyConfigEntry) -> None:
     await entry.runtime_data.lan.async_sync()
+    async_sync_issues(hass, entry)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bool:
