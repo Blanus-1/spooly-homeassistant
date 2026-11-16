@@ -365,7 +365,7 @@ async def test_restart_keeps_started_at(hass: HomeAssistant, aioclient_mock, les
     assert body["started_at"] == started and body["prev_gcode_state"] == "RUNNING"
 
 
-async def test_recording_counts_print_ends(hass: HomeAssistant, aioclient_mock, leser) -> None:
+async def test_recording_counts_print_ends(hass: HomeAssistant, aioclient_mock, leser, freezer) -> None:
     entry, fake = await setup(hass, aioclient_mock, subs=[printer_sub(record_prints=3)])
     lese = leser.instances[0]
     assert conn(hass, entry).attributes["recording_prints_left"] == 3
@@ -380,6 +380,31 @@ async def test_recording_counts_print_ends(hass: HomeAssistant, aioclient_mock, 
     assert all(b["record"] is True for b in bodies if "record" in b)
     assert "recording_prints_left" not in conn(hass, entry).attributes
     assert entry.runtime_data.lan.drucker[sub_id(entry)].record_left == 0
+    await tick(hass, freezer, 100)  # die Anstöße nach dem Druckende laufen ab, kein Timer bleibt hängen
+
+
+async def test_print_end_fetches_the_file_right_away(hass: HomeAssistant, aioclient_mock, leser, freezer) -> None:
+    """Nach dem Druckende holt der Abgleich die Gramm nach 15 und 90 s, nicht erst im 5-Minuten-Takt."""
+    entry, _fake = await setup(hass, aioclient_mock)
+    laeufe = []
+
+    async def lauf(_now=None):
+        laeufe.append(_now)
+
+    entry.runtime_data.local.async_run = lauf
+    lese = leser.instances[0]
+    await feed(hass, lese, "RUNNING")
+    await tick(hass, freezer, 20)
+    assert laeufe == []  # kein Ende, kein Anstoß
+
+    await feed(hass, lese, "FINISH")
+    await tick(hass, freezer, 16)
+    assert len(laeufe) == 1
+    await tick(hass, freezer, 80)
+    assert len(laeufe) == 2
+    await feed(hass, lese, "IDLE")  # Leerlauf nach dem Ende ist kein zweites Ende
+    await tick(hass, freezer, 100)
+    assert len(laeufe) == 2
 
 
 async def test_stop_recording(hass: HomeAssistant, aioclient_mock, leser) -> None:

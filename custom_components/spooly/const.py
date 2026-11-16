@@ -3,6 +3,8 @@
 from datetime import timedelta
 
 DOMAIN = "spooly"
+# ein lokal gelesener Druck ist zu Ende und Spooly hat es bestätigt: die Gramm aus der Datei gleich holen
+SIGNAL_DRUCKENDE = f"{DOMAIN}_druckende"
 
 CONF_API_KEY = "api_key"
 CONF_URL = "url"
@@ -55,7 +57,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.7.0b2"
+VERSION = "0.7.0b3"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 

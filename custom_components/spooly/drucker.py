@@ -15,6 +15,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 
 from .api import (
@@ -29,7 +30,7 @@ from .api import (
     SpoolyRateLimitError,
     SpoolyScopeError,
 )
-from .const import CONF_ACCESS_CODE, CONF_CERTS, CONF_HOST, CONF_MODEL, CONF_SERIAL, VENDOR_BAMBU
+from .const import CONF_ACCESS_CODE, CONF_CERTS, CONF_HOST, CONF_MODEL, CONF_SERIAL, SIGNAL_DRUCKENDE, VENDOR_BAMBU
 from .lokal.bambu_mqtt import Leser
 from .lokal.bambu_stand import ENDE, Stand, zusammenfassung
 
@@ -428,12 +429,10 @@ class Drucker:
         self._stand.bestaetigt(meldung, jetzt)
         self._eintrag.update(self._stand.sichern())
         block = meldung["print"]
-        if (
-            body.get("record")
-            and isinstance(block, dict)
-            and block.get("gcode_state") in ENDE
-            and meldung["prev_gcode_state"] not in ENDE
-        ):
+        ende = isinstance(block, dict) and block.get("gcode_state") in ENDE and meldung["prev_gcode_state"] not in ENDE
+        if ende:
+            async_dispatcher_send(self._hass, SIGNAL_DRUCKENDE)
+        if ende and body.get("record"):
             self._eintrag["record_left"] = max(0, self.record_left - 1)
             self._melde()
         self._speichern(True)

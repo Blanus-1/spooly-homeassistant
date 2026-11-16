@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
@@ -14,11 +14,14 @@ from homeassistant.helpers.config_entry_oauth2_flow import (
     async_get_config_entry_implementation,
     async_register_implementation,
 )
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
 from .api import SpoolyClient
-from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, UPDATE_INTERVAL
+from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, SIGNAL_DRUCKENDE, UPDATE_INTERVAL
+
+DRUCKENDE_ABGLEICH_S = (15, 90)
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
 from .entity import device_ids, hub_device
 from .lan_manager import async_remove_lan
@@ -67,6 +70,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # eigener Takt, damit ein langsamer Drucker die Sensoren nie aufhält; ohne die Option passiert nichts
     entry.async_on_unload(async_track_time_interval(hass, coordinator.local.async_run, UPDATE_INTERVAL))
+    # Druckende: die Gramm gleich holen statt bis zu 5 Minuten zu warten (der Server legt den Druck beim Ende an;
+    # der zweite Anlauf fängt einen Lauf ab, der gerade schon lief und den neuen Druck noch nicht kannte)
+    timer: list[CALLBACK_TYPE] = []
+
+    @callback
+    def _druckende() -> None:
+        timer[:] = [async_call_later(hass, s, coordinator.local.async_run) for s in DRUCKENDE_ABGLEICH_S]
+
+    @callback
+    def _timer_weg() -> None:
+        for abbrechen in timer:
+            abbrechen()
+
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_DRUCKENDE, _druckende))
+    entry.async_on_unload(_timer_weg)
     # kein Neuladen hier: der Listener feuert auch bei jeder Erneuerung des OAuth-Tokens
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
