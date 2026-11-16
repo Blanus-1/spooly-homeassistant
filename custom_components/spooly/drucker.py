@@ -32,7 +32,7 @@ from .api import (
 )
 from .const import CONF_ACCESS_CODE, CONF_CERTS, CONF_HOST, CONF_MODEL, CONF_SERIAL, SIGNAL_DRUCKENDE, VENDOR_BAMBU
 from .lokal.bambu_mqtt import Leser
-from .lokal.bambu_stand import ENDE, Stand, zusammenfassung
+from .lokal.bambu_stand import ENDE, IM_DRUCK, Stand, zusammenfassung
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -429,7 +429,8 @@ class Drucker:
         self._stand.bestaetigt(meldung, jetzt)
         self._eintrag.update(self._stand.sichern())
         block = meldung["print"]
-        ende = isinstance(block, dict) and block.get("gcode_state") in ENDE and meldung["prev_gcode_state"] not in ENDE
+        # ein Ende nur nach einem Druck: der Stand beim Hinzufügen („fertig“ vom letzten Druck) zählt nicht
+        ende = isinstance(block, dict) and block.get("gcode_state") in ENDE and meldung["prev_gcode_state"] in IM_DRUCK
         if ende:
             async_dispatcher_send(self._hass, SIGNAL_DRUCKENDE)
         if ende and body.get("record"):

@@ -383,6 +383,19 @@ async def test_recording_counts_print_ends(hass: HomeAssistant, aioclient_mock, 
     await tick(hass, freezer, 100)  # die Anstöße nach dem Druckende laufen ab, kein Timer bleibt hängen
 
 
+async def test_finished_printer_when_added_is_no_recorded_print(hass: HomeAssistant, aioclient_mock, leser, freezer) -> None:
+    """X1C 16.11.2026: beim Hinzufügen stand er auf FINISH, das zählte als erster mitgeschnittener Druck."""
+    entry, _fake = await setup(hass, aioclient_mock, subs=[printer_sub(record_prints=3)])
+    lese = leser.instances[0]
+    await feed(hass, lese, "FINISH")
+    await feed(hass, lese, "IDLE")
+    assert entry.runtime_data.lan.drucker[sub_id(entry)].record_left == 3
+    await feed(hass, lese, "RUNNING")
+    await feed(hass, lese, "FINISH")
+    assert entry.runtime_data.lan.drucker[sub_id(entry)].record_left == 2
+    await tick(hass, freezer, 100)
+
+
 async def test_print_end_fetches_the_file_right_away(hass: HomeAssistant, aioclient_mock, leser, freezer) -> None:
     """Nach dem Druckende holt der Abgleich die Gramm nach 15 und 90 s, nicht erst im 5-Minuten-Takt."""
     entry, _fake = await setup(hass, aioclient_mock)
