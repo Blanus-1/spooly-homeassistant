@@ -421,10 +421,11 @@ def cut_entries(gcode: str | None = CUT_GCODE) -> dict[str, bytes]:
 
 
 def test_aborted_job_gets_grams_until_the_layer() -> None:
+    # Planung 10 g und 20 g; Startcode (E100 vor M73 L1) zählt nicht. Filament 1: 50 von 50 mm, Filament 2: 100 von 200 mm
     result, _ = one_file(cut_entries(), abgebrochen=True, abbruch_schicht=2)
-    assert result.body["bis_abbruch"] == [{"slicer_id": 1, "gramm": 1.5}, {"slicer_id": 2, "gramm": 2.0}]
+    assert result.body["bis_abbruch"] == [{"slicer_id": 1, "gramm": 10.0}, {"slicer_id": 2, "gramm": 10.0}]
     result, _ = one_file(cut_entries(), abgebrochen=True, abbruch_schicht=1)
-    assert result.body["bis_abbruch"] == [{"slicer_id": 1, "gramm": 1.5}, {"slicer_id": 2, "gramm": 0.0}]
+    assert result.body["bis_abbruch"] == [{"slicer_id": 1, "gramm": 10.0}, {"slicer_id": 2, "gramm": 0.0}]
 
 
 @pytest.mark.parametrize(

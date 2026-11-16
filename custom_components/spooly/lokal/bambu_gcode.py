@@ -7,6 +7,7 @@ from math import isfinite
 import re
 
 MAX_TOOLS = 32
+ENTLADEN = 255
 
 
 def platte_aus(slice_info: str, platte: int | None) -> str | None:
@@ -39,17 +40,17 @@ def filamente(slice_info: str, platte: int | None) -> dict[int, tuple[float, flo
     return result
 
 
-def gramm_je_mm_aus(slice_info: str, platte: int | None) -> dict[int, float]:
-    """Filament-id -> Gramm je Millimeter Filament (used_g / used_m). Ohne Länge fehlt das Filament."""
-    return {fid: g / (m * 1000) for fid, (g, m) in filamente(slice_info, platte).items() if m > 0}
+def anteil_bis_schicht(zeilen: Iterable[str], schicht: int) -> dict[int, float]:
+    """Anteil 0..1 je Filament-id, der bis einschließlich `schicht` gefördert ist (M73 L, ab 1; davor Schicht 0).
 
-
-def gramm_bis_schicht(zeilen: Iterable[str], schicht: int, gramm_je_mm: dict[int, float]) -> dict[int, float]:
-    """Summiert die Förderung je Werkzeug bis einschließlich `schicht` (M73 L, ab 1; davor ist Schicht 0).
-
-    Werkzeug T<n> gehört zum Filament mit der id n + 1. Liest nicht weiter als bis zur Marke der nächsten Schicht.
+    Nur der Anteil, nicht die Menge: mit der geplanten Menge aus slice_info multipliziert ergibt ein fertiger Druck genau
+    die Planung. Der Startcode vor Schicht 1 zählt nicht (Kalibrieren und Reinigen, je nach Einstellung ausgelassen, vom
+    Slicer nicht eingeplant), das Spülen beim Farbwechsel schon. Echte X1C-Datei 16.11.2026: Startcode 0,66 g, mit ihm
+    hätte ein Abbruch in Schicht 28 30 % zu viel Anteil. Liest dafür die ganze Datei. T<n> = Filament-id n + 1.
     """
-    summe: dict[int, float] = {}
+    bis: dict[int, float] = {}
+    ganz: dict[int, float] = {}
+    aktuell = 0
     tool: int | None = None
     absolut = True
     pos = 0.0  # Stand von E im Drucker, nur für den absoluten Modus nötig
@@ -60,13 +61,18 @@ def gramm_bis_schicht(zeilen: Iterable[str], schicht: int, gramm_je_mm: dict[int
         cmd = befehl[0].upper()
         try:
             if cmd == "M73":
-                if any(t[:1].upper() == "L" and int(t[1:]) > schicht for t in befehl[1:]):
-                    break
+                for t in befehl[1:]:
+                    if t[:1].upper() == "L":
+                        aktuell = int(t[1:])
             elif cmd in ("M82", "M83"):
                 absolut = cmd == "M82"
             elif cmd[0] == "T" and cmd[1:].isdigit():
                 n = int(cmd[1:])
-                tool = n if n < MAX_TOOLS else None
+                # T255 entlädt; T1000/T1100 im Startcode schalten nur den Düsen-Bezug um (echte X1C-Datei 16.11.2026)
+                if n < MAX_TOOLS:
+                    tool = n
+                elif n == ENTLADEN:
+                    tool = None
             elif cmd in ("G0", "G1", "G2", "G3", "G92"):
                 for tok in befehl[1:]:
                     if tok[:1].upper() != "E":
@@ -79,8 +85,11 @@ def gramm_bis_schicht(zeilen: Iterable[str], schicht: int, gramm_je_mm: dict[int
                         continue
                     delta = e - pos if absolut else e
                     pos = e if absolut else pos + e
-                    if tool is not None:
-                        summe[tool] = summe.get(tool, 0.0) + delta
+                    # Startcode (vor Schicht 1) zählt nicht: Kalibrieren und Reinigen plant der Slicer nicht ein
+                    if tool is not None and aktuell >= 1:
+                        ganz[tool] = ganz.get(tool, 0.0) + delta
+                        if aktuell <= schicht:
+                            bis[tool] = bis.get(tool, 0.0) + delta
         except ValueError:
             continue  # kaputte Zeile überspringen
-    return {n + 1: max(mm, 0.0) * gramm_je_mm[n + 1] for n, mm in summe.items() if n + 1 in gramm_je_mm}
+    return {n + 1: min(1.0, max(bis.get(n, 0.0), 0.0) / mm) for n, mm in ganz.items() if mm > 0}

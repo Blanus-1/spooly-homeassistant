@@ -19,7 +19,7 @@ import unicodedata
 import zipfile
 import zlib
 
-from .bambu_gcode import filamente, gramm_bis_schicht, gramm_je_mm_aus, platte_aus
+from .bambu_gcode import anteil_bis_schicht, filamente, platte_aus
 from .ftps import BambuFtps, TooBig, connect_printer, open_zip
 
 FOUND = "found"
@@ -216,15 +216,17 @@ def _gcode_lines(f: Any, deadline: float | None) -> Iterator[str]:
 def _bis_abbruch(
     zf: zipfile.ZipFile, slice_info: str, plate: int, layer: int, deadline: float | None
 ) -> list[dict[str, Any]] | None:
-    """Gramm je Filament bis zur Abbruch-Schicht. None: kein G-Code oder keine Längen in slice_info."""
+    """Gramm je Filament bis zur Abbruch-Schicht: geplante Menge aus slice_info mal dem Anteil aus dem G-Code.
+    None: kein G-Code oder keine geplanten Mengen."""
     name = f"Metadata/plate_{plate}.gcode"
     used = {fid: g for fid, (g, _) in filamente(slice_info, plate).items() if g > 0}
-    per_mm = gramm_je_mm_aus(slice_info, plate)
-    if name not in zf.NameToInfo or not used or not per_mm:
+    if name not in zf.NameToInfo or not used:
         return None
     with zf.open(name) as raw, io.TextIOWrapper(raw, encoding="utf-8", errors="replace") as text:
-        grams = gramm_bis_schicht(_gcode_lines(text, deadline), layer, per_mm)
-    return [{"slicer_id": fid, "gramm": round(grams.get(fid, 0.0), 2)} for fid in sorted(used)[:MAX_FILAMENTS]]
+        anteil = anteil_bis_schicht(_gcode_lines(text, deadline), layer)
+    return [
+        {"slicer_id": fid, "gramm": round(used[fid] * anteil.get(fid, 0.0), 2)} for fid in sorted(used)[:MAX_FILAMENTS]
+    ]
 
 
 def build_body(
