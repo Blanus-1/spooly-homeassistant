@@ -21,7 +21,19 @@ from custom_components.spooly.lokal import klipper_suche
 
 from .common import KLIPPER_API_KEY, KLIPPER_HOST, KLIPPER_KEY as K, FakeMoonraker, klipper_sub, setup_lan
 from .test_drucker import conn, sub_id
-from .test_drucker_flow import COMPONENT, FLOW, PRINTER_STRINGS, STRINGS, configure, echt, options_of, reconfigure, start, suggested
+from .test_drucker_flow import (
+    COMPONENT,
+    FLOW,
+    PRINTER_STRINGS,
+    STRINGS,
+    configure,
+    echt,
+    options_of,
+    reconfigure,
+    start,
+    suggested,
+    translation_key_of,
+)
 from .test_klipper_drucker import setup as setup_klipper
 from .test_repairs import check_abort, issue_of, open_fix
 
@@ -147,13 +159,15 @@ async def test_found_printer_way_to_subentry(hass: HomeAssistant, aioclient_mock
     assert result["description_placeholders"] == {"count": "1"}
     assert options_of(result, "printer") == [
         {"value": "0", "label": f"snapmaker-u1 ({KLIPPER_HOST}:7125)"},
-        {"value": "manual", "label": "Enter address yourself"},
+        {"value": "manual", "label": "manual"},
     ]
+    # "manual" übersetzt das Frontend in der Sprache des Nutzers, nicht der Server
+    assert translation_key_of(result, "printer") == "pick"
     result = await configure(hass, result, {"printer": "0"})
 
     # Host und Port kommen aus dem Fund, ohne Hinweis
     assert result["step_id"] == "klipper_manual"
-    assert result["description_placeholders"] == {"hint": ""}
+    assert not result.get("description_placeholders") and not result.get("errors")
     assert suggested(result, "host") == KLIPPER_HOST and suggested(result, "port") == 7125
     assert suggested(result, "api_key") is None
     result = await configure(hass, result, {"host": f" {KLIPPER_HOST} ", "port": 7125, "api_key": f" {API_KEY} "})
@@ -163,7 +177,6 @@ async def test_found_printer_way_to_subentry(hass: HomeAssistant, aioclient_mock
     assert result["step_id"] == "klipper_result"
     assert result["description_placeholders"] == {
         "model": "Snapmaker U1",
-        "status": "Beta",
         "firmware": FIRMWARE,
         "heads": "4",
     }
@@ -203,7 +216,7 @@ async def test_found_printer_way_to_subentry(hass: HomeAssistant, aioclient_mock
 async def test_verified_model_skips_recording(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz) -> None:
     entry, fake = await setup_lan(hass, aioclient_mock, capabilities=caps(geprueft=("Snapmaker U1",)))
     result = await bis_ergebnis(hass, entry, api_key=None)
-    assert result["description_placeholders"]["status"] == "Verified"
+    assert "status" not in result["description_placeholders"]
     result = await configure(hass, result, {"name": "U1 Werkstatt"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     # ohne API-Key steht keiner im Eintrag
@@ -244,7 +257,8 @@ async def test_nothing_found_goes_to_the_form_with_a_hint(
     result = await start(hass, entry)
     result = await configure(hass, result, {"vendor": "klipper"})
     assert result["step_id"] == "klipper_manual"
-    assert "no Klipper printer" in result["description_placeholders"]["hint"]
+    assert result["errors"] == {"base": "klipper_none_found"}
+    assert not result.get("description_placeholders")
     assert suggested(result, "host") == "" and suggested(result, "port") == 7125
 
     # von Hand, mit API-Key, Adresse mit Leerzeichen
@@ -262,7 +276,7 @@ async def test_search_failure_means_nothing_found(hass: HomeAssistant, aioclient
     result = await start(hass, entry)
     result = await configure(hass, result, {"vendor": "klipper"})
     assert result["step_id"] == "klipper_manual"
-    assert result["description_placeholders"]["hint"]
+    assert result["errors"] == {"base": "klipper_none_found"}
 
 
 async def test_enter_address_yourself_from_the_list(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz) -> None:
@@ -271,7 +285,7 @@ async def test_enter_address_yourself_from_the_list(hass: HomeAssistant, aioclie
     result = await configure(hass, result, {"vendor": "klipper"})
     result = await configure(hass, result, {"printer": "manual"})
     # es gab Funde, darum kein Hinweis und nichts vorbelegt
-    assert result["step_id"] == "klipper_manual" and result["description_placeholders"] == {"hint": ""}
+    assert result["step_id"] == "klipper_manual" and not result.get("errors")
     assert suggested(result, "host") == ""
 
 
@@ -282,7 +296,7 @@ async def test_existing_printer_not_in_list(hass: HomeAssistant, aioclient_mock:
     result = await configure(hass, result, {"vendor": "klipper"})
     assert options_of(result, "printer") == [
         {"value": "0", "label": "voron (192.168.1.62:7125)"},
-        {"value": "manual", "label": "Enter address yourself"},
+        {"value": "manual", "label": "manual"},
     ]
     assert result["description_placeholders"] == {"count": "1"}
     result = await configure(hass, result, {"printer": "0"})
@@ -293,7 +307,7 @@ async def test_only_existing_printer_found(hass: HomeAssistant, aioclient_mock: 
     entry, _ = await setup_lan(hass, aioclient_mock, subs=[klipper_sub()], capabilities=caps())
     result = await start(hass, entry)
     result = await configure(hass, result, {"vendor": "klipper"})
-    assert result["step_id"] == "klipper_manual" and result["description_placeholders"]["hint"]
+    assert result["step_id"] == "klipper_manual" and result["errors"] == {"base": "klipper_none_found"}
 
 
 async def test_same_host_and_port_is_already_configured(
@@ -334,7 +348,7 @@ async def test_read_errors_lead_back_and_recover(
     # Adresse und Port bleiben stehen, der Key nie, und der Hinweis kommt nicht wieder
     assert suggested(result, "host") == KLIPPER_HOST and suggested(result, "port") == 7125
     assert suggested(result, "api_key") is None
-    assert result["description_placeholders"] == {"hint": ""}
+    assert not result.get("description_placeholders")
 
     setattr(netz.moon, feld, None)
     result = await configure(hass, result, {"host": KLIPPER_HOST, "port": 7125, "api_key": API_KEY})
@@ -699,4 +713,5 @@ def test_klipper_keys_used_in_code_have_a_text() -> None:
             continue  # Fortschritt oder ohne Anzeige
         assert step in printer["step"], step
     assert {"klipper", "bambu"} <= set(STRINGS["selector"]["vendor"]["options"])
-    assert "no_klipper_found" in STRINGS["selector"]["word"]["options"]
+    assert "klipper_none_found" in errors
+    assert "manual" in STRINGS["selector"]["pick"]["options"]

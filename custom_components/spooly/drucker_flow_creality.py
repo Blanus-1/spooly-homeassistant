@@ -149,7 +149,7 @@ class CrealitySchritte:
 
     # Ergebnis und Name
 
-    def _zeige_creality_ergebnis(self, worte: dict[str, str], fehler: dict[str, str]) -> SubentryFlowResult:
+    def _zeige_creality_ergebnis(self, fehler: dict[str, str]) -> SubentryFlowResult:
         name = self._name or self._hostname or self._model or "Creality"
         schema = vol.Schema({vol.Required(CONF_NAME): str})
         return self.async_show_form(
@@ -157,7 +157,6 @@ class CrealitySchritte:
             data_schema=self.add_suggested_values_to_schema(schema, {CONF_NAME: name}),
             description_placeholders={
                 "model": self._model or "Creality",
-                "status": worte["verified"] if self._model in self._verified_creality else worte["beta"],
                 "cfs": str(self._cfs),
                 "slots": str(self._plaetze),
             },
@@ -174,13 +173,13 @@ class CrealitySchritte:
                 return await self._creality_anmelden("creality_result")
             else:
                 return await self.async_step_creality_record()
-        return self._zeige_creality_ergebnis(await self._worte(), fehler)
+        return self._zeige_creality_ergebnis(fehler)
 
     async def async_step_creality_record(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if user_input is not None:
             self._record = user_input[CONF_RECORD] == "yes"
             return await self._creality_anmelden("creality_record")
-        return self._zeige_mitschnitt(await self._worte(), {}, "creality_record")
+        return self._zeige_mitschnitt({}, "creality_record")
 
     # Anmelden bei Spooly
 
@@ -190,10 +189,9 @@ class CrealitySchritte:
         fehler = await anmelden_creality(self._client, self._key, self._name, self._hostname, self._model)
         if fehler == "cannot_connect":
             # der Nutzer darf es im selben Formular noch einmal versuchen
-            worte = await self._worte()
             if schritt == "creality_result":
-                return self._zeige_creality_ergebnis(worte, {"base": "cannot_connect"})
-            return self._zeige_mitschnitt(worte, {"base": "cannot_connect"}, schritt)
+                return self._zeige_creality_ergebnis({"base": "cannot_connect"})
+            return self._zeige_mitschnitt({"base": "cannot_connect"}, schritt)
         if fehler == "reauth_needed":
             self._get_entry().async_start_reauth(self.hass)
         if fehler:

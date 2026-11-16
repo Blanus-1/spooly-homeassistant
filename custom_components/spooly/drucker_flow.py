@@ -14,7 +14,6 @@ import voluptuous as vol
 from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntryState, ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.const import CONF_NAME
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
-from homeassistant.helpers.translation import async_get_translations
 
 from .api import (
     SpoolyApiDisabledError,
@@ -35,7 +34,6 @@ from .const import (
     CONF_RECORD_PRINTS,
     CONF_SERIAL,
     CONF_VENDOR,
-    DOMAIN,
     MANUAL,
     MAX_NAME,
     RECORD_PRINTS,
@@ -49,13 +47,11 @@ from .drucker_flow_klipper import PASSWORD, KlipperSchritte
 from .drucker_flow_prusa import PrusaSchritte
 from .lan_manager import vendor_von
 from .lokal.bambu_mqtt import SERIAL, CodeFalsch, KeineDaten, NichtErreichbar, ZertifikatAnders, einmal_lesen
-from .lokal.bambu_stand import IM_DRUCK, zusammenfassung
+from .lokal.bambu_stand import zusammenfassung
 from .lokal.bambu_suche import suche
 from .lokal.tls import aufloesen
 
 _LOGGER = logging.getLogger(__name__)
-
-BEREIT = ("IDLE", "FINISH", "FAILED")
 
 
 async def anmelden(client: SpoolyClient, serial: str, name: str, model: str | None, firmware: str | None) -> str | None:
@@ -111,12 +107,6 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         if self._get_entry().state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
         return None
-
-    async def _worte(self) -> dict[str, str]:
-        """Die Wörter aus dem Auswahlfeld `word` in der Sprache von Home Assistant."""
-        alle = await async_get_translations(self.hass, self.hass.config.language, "selector", [DOMAIN])
-        prefix = f"component.{DOMAIN}.selector.word.options."
-        return {key.removeprefix(prefix): text for key, text in alle.items() if key.startswith(prefix)}
 
     def _vorhandene(self) -> set[str]:
         return {sub.data.get(CONF_SERIAL, "").upper() for sub in self._get_entry().subentries.values()}
@@ -220,20 +210,20 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             if self._fund is None:
                 return await self.async_step_manual()
             return await self.async_step_details()
-        worte = await self._worte()
         optionen = []
         for fund in self._treffer:
-            status = worte["verified"] if fund["model"] in self._verified else worte["beta"]
+            modell = fund["model"] or "Bambu Lab"
             if fund["name"]:
-                label = f"{fund['name']} ({fund['model'] or worte['printer']} · {fund['ip']})"
+                label = f"{fund['name']} ({modell} · {fund['ip']})"
             else:
-                label = f"{fund['model'] or worte['printer']} ({fund['ip']})"
-            optionen.append(SelectOptionDict(value=fund["serial"], label=f"{label} · {status}"))
-        optionen.append(SelectOptionDict(value=MANUAL, label=worte["manual"]))
+                label = f"{modell} ({fund['ip']})"
+            optionen.append(SelectOptionDict(value=fund["serial"], label=label))
+        # der Text von "manual" kommt aus den Übersetzungen (selector.pick), in der Sprache des Nutzers
+        optionen.append(SelectOptionDict(value=MANUAL, label=MANUAL))
         schema = vol.Schema(
             {
                 vol.Required(CONF_PRINTER, default=optionen[0]["value"]): SelectSelector(
-                    SelectSelectorConfig(options=optionen, mode=SelectSelectorMode.LIST)
+                    SelectSelectorConfig(options=optionen, mode=SelectSelectorMode.LIST, translation_key="pick")
                 )
             }
         )
@@ -332,18 +322,8 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
 
     # Ergebnis und Name
 
-    def _zeige_ergebnis(self, worte: dict[str, str], fehler: dict[str, str]) -> SubentryFlowResult:
+    def _zeige_ergebnis(self, fehler: dict[str, str]) -> SubentryFlowResult:
         info = self._info
-        zustand = info["zustand"]
-        if zustand in BEREIT:
-            zustand = worte["ready"]
-        elif zustand in IM_DRUCK:
-            zustand = worte["printing"]
-        plaetze = (
-            worte["with_ams"].format(ams=info["ams"], slots=info["plaetze"])
-            if info["ams"]
-            else worte["without_ams"]
-        )
         fund = self._fund or {}
         name = self._name or fund.get("name") or self._model or "Bambu Lab"
         schema = vol.Schema({vol.Required(CONF_NAME): str})
@@ -352,10 +332,9 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             data_schema=self.add_suggested_values_to_schema(schema, {CONF_NAME: name}),
             description_placeholders={
                 "model": self._model or "Bambu Lab",
-                "status": worte["verified"] if self._ist_geprueft else worte["beta"],
-                "slots": plaetze,
-                "firmware": info["firmware"] or worte["unknown"],
-                "state": zustand or worte["unknown"],
+                "ams": str(info["ams"] or 0),
+                "slots": str(info["plaetze"] if info["ams"] else 1),
+                "firmware": info["firmware"] or "?",
             },
             errors=fehler,
         )
@@ -374,13 +353,11 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
                 return await self._anmelden("result")
             else:
                 return await self.async_step_record()
-        return self._zeige_ergebnis(await self._worte(), fehler)
+        return self._zeige_ergebnis(fehler)
 
     # Mitschnitt, nur bei Beta
 
-    def _zeige_mitschnitt(
-        self, worte: dict[str, str], fehler: dict[str, str], schritt: str = "record"
-    ) -> SubentryFlowResult:
+    def _zeige_mitschnitt(self, fehler: dict[str, str], schritt: str = "record") -> SubentryFlowResult:
         # ohne Vorauswahl: ohne Antwort geht es nicht weiter
         schema = vol.Schema(
             {
@@ -394,7 +371,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         return self.async_show_form(
             step_id=schritt,
             data_schema=schema,
-            description_placeholders={"model": self._model or worte["printer"]},
+            description_placeholders={"model": self._model or self._name},
             errors=fehler,
         )
 
@@ -402,7 +379,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         if user_input is not None:
             self._record = user_input[CONF_RECORD] == "yes"
             return await self._anmelden("record")
-        return self._zeige_mitschnitt(await self._worte(), {})
+        return self._zeige_mitschnitt({})
 
     # Anmelden bei Spooly
 
@@ -410,9 +387,8 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         fehler = await anmelden(self._client, self._serial, self._name, self._model, self._info["firmware"])
         if fehler == "cannot_connect":
             # der Nutzer darf es im selben Formular noch einmal versuchen
-            worte = await self._worte()
             zeige = self._zeige_ergebnis if schritt == "result" else self._zeige_mitschnitt
-            return zeige(worte, {"base": "cannot_connect"})
+            return zeige({"base": "cannot_connect"})
         if fehler == "reauth_needed":
             self._get_entry().async_start_reauth(self.hass)
         if fehler:

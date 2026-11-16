@@ -124,7 +124,6 @@ async def test_way_to_subentry_with_user_and_password(
     assert result["step_id"] == "prusa_result"
     assert result["description_placeholders"] == {
         "model": "Prusa XL",
-        "status": "Beta",
         "firmware": "6.1.3-6417",
         "tools": "5",
     }
@@ -177,7 +176,7 @@ async def test_way_to_subentry_with_an_api_key(hass: HomeAssistant, aioclient_mo
     result = await bis_formular(hass, entry)
     result = await configure(hass, result, felder)
     assert set(netz.keys) == {PRUSA_API_KEY}
-    assert result["description_placeholders"]["status"] == "Verified"
+    assert "status" not in result["description_placeholders"]
     result = await configure(hass, result, {"name": "MK4S Keller"})
 
     # geprüftes Modell: keine Frage nach dem Mitschnitt

@@ -210,7 +210,7 @@ class PrusaSchritte:
 
     # Ergebnis und Name
 
-    def _zeige_prusa_ergebnis(self, worte: dict[str, str], fehler: dict[str, str]) -> SubentryFlowResult:
+    def _zeige_prusa_ergebnis(self, fehler: dict[str, str]) -> SubentryFlowResult:
         name = self._name or self._vorschlag or self._hostname or self._model
         schema = vol.Schema({vol.Required(CONF_NAME): str})
         return self.async_show_form(
@@ -218,8 +218,7 @@ class PrusaSchritte:
             data_schema=self.add_suggested_values_to_schema(schema, {CONF_NAME: name}),
             description_placeholders={
                 "model": self._model or "Prusa",
-                "status": worte["verified"] if self._model in self._verified_prusa else worte["beta"],
-                "firmware": self._firmware or worte["unknown"],
+                "firmware": self._firmware or "?",
                 "tools": str(self._werkzeuge),
             },
             errors=fehler,
@@ -235,13 +234,13 @@ class PrusaSchritte:
                 return await self._prusa_anmelden("prusa_result")
             else:
                 return await self.async_step_prusa_record()
-        return self._zeige_prusa_ergebnis(await self._worte(), fehler)
+        return self._zeige_prusa_ergebnis(fehler)
 
     async def async_step_prusa_record(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if user_input is not None:
             self._record = user_input[CONF_RECORD] == "yes"
             return await self._prusa_anmelden("prusa_record")
-        return self._zeige_mitschnitt(await self._worte(), {}, "prusa_record")
+        return self._zeige_mitschnitt({}, "prusa_record")
 
     # Anmelden bei Spooly
 
@@ -253,10 +252,9 @@ class PrusaSchritte:
         )
         if fehler == "cannot_connect":
             # der Nutzer darf es im selben Formular noch einmal versuchen
-            worte = await self._worte()
             if schritt == "prusa_result":
-                return self._zeige_prusa_ergebnis(worte, {"base": "cannot_connect"})
-            return self._zeige_mitschnitt(worte, {"base": "cannot_connect"}, schritt)
+                return self._zeige_prusa_ergebnis({"base": "cannot_connect"})
+            return self._zeige_mitschnitt({"base": "cannot_connect"}, schritt)
         if fehler == "reauth_needed":
             self._get_entry().async_start_reauth(self.hass)
         if fehler:

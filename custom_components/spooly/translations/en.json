@@ -153,7 +153,7 @@
         },
         "result": {
           "title": "Add printer",
-          "description": "Read once, everything is there.\n\n**{model}** ({status})\n\n- Material slots: {slots}\n- Firmware: {firmware}\n- State: {state}",
+          "description": "Read once, everything is there.\n\n**{model}**\n\n- AMS units: {ams}\n- Material slots: {slots}\n- Firmware: {firmware}",
           "data": {
             "name": "Name in Spooly"
           }
@@ -188,7 +188,7 @@
         },
         "klipper_manual": {
           "title": "Add printer",
-          "description": "{hint}Address and API key stay in Home Assistant. Spooly never receives them.",
+          "description": "Address and API key stay in Home Assistant. Spooly never receives them.",
           "data": {
             "host": "Address",
             "port": "Port",
@@ -202,7 +202,7 @@
         },
         "klipper_result": {
           "title": "Add printer",
-          "description": "Read once, everything is there.\n\n**{model}** ({status})\n\n- Firmware: {firmware}\n- Print heads: {heads}\n\nMulti-color units (MMU, AFC) are not detected by Spooly yet. Multi-color prints go to review in Spooly.",
+          "description": "Read once, everything is there.\n\n**{model}**\n\n- Firmware: {firmware}\n- Print heads: {heads}\n\nMulti-color units (MMU, AFC) are not detected by Spooly yet. Multi-color prints go to review in Spooly.",
           "data": {
             "name": "Name in Spooly"
           }
@@ -241,7 +241,7 @@
         },
         "creality_result": {
           "title": "Add printer",
-          "description": "Read once, everything is there.\n\n**{model}** ({status})\n\n- CFS units: {cfs}\n- Material slots: {slots}\n\nGrams per color come from the slicer. If a print is cancelled, it lands in review.",
+          "description": "Read once, everything is there.\n\n**{model}**\n\n- CFS units: {cfs}\n- Material slots: {slots}\n\nGrams per color come from the slicer. If a print is cancelled, it lands in review.",
           "data": {
             "name": "Name in Spooly"
           }
@@ -288,7 +288,7 @@
         },
         "prusa_result": {
           "title": "Add printer",
-          "description": "Read once, everything is there.\n\n**{model}** ({status})\n\n- Firmware: {firmware}\n- Tools: {tools}\n\nA Prusa does not remember its prints. Home Assistant has to follow the whole print, otherwise the print is missing in Spooly or lands in review.\n\nGrams per tool come from the slicer. If a print is cancelled, it lands in review.",
+          "description": "Read once, everything is there.\n\n**{model}**\n\n- Firmware: {firmware}\n- Tools: {tools}\n\nA Prusa does not remember its prints. Home Assistant has to follow the whole print, otherwise the print is missing in Spooly or lands in review.\n\nGrams per tool come from the slicer. If a print is cancelled, it lands in review.",
           "data": {
             "name": "Name in Spooly"
           }
@@ -334,24 +334,25 @@
         "invalid_serial": "The serial number has 8 to 32 letters and digits.",
         "invalid_name": "The name needs 1 to 80 characters.",
         "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
-        "wrong_key": "The printer rejects the API key."
+        "wrong_key": "The printer rejects the API key.",
+        "klipper_none_found": "Spooly found no Klipper printer in your home network. Enter the address yourself."
       },
       "abort": {
-        "cloud_active": "{name} is connected to your Bambu account in Spooly. Spooly already reads it there, and Home Assistant supplies the missing grams by itself. It only runs entirely through Home Assistant in LAN mode. One way per printer: that way no print is counted twice.",
-        "printer_limit": "No more than 20 printers per account can run through Home Assistant.",
-        "not_enabled": "Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
-        "entry_not_loaded": "The Spooly integration is not loaded right now.",
-        "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
-        "unknown": "Spooly answered unexpectedly. Details are in the log.",
-        "reauth_needed": "Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
-        "already_configured": "This printer is already set up.",
-        "bridge_active": "This printer already runs through the Spooly bridge. A printer can only use one way.",
-        "klipper_cloud_active": "This printer already runs through your Creality account in Spooly.",
-        "creality_cloud_active": "Your Creality account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice.",
-        "prusa_cloud_active": "Your Prusa account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice."
+        "cloud_active": "**Not added.** {name} still reports through your Bambu account, and Spooly already reads it there. To run it fully through Home Assistant, switch it to LAN Only on the display and try again in a few minutes.",
+        "printer_limit": "**Not added.** No more than 20 printers per account can run through Home Assistant.",
+        "not_enabled": "**Not added.** Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
+        "entry_not_loaded": "**That did not work.** The Spooly integration is not loaded right now.",
+        "cannot_connect": "**Not added.** Spooly cannot be reached right now. Check the internet connection and try again.",
+        "unknown": "**That did not work.** Spooly answered unexpectedly. Details are in the log.",
+        "reauth_needed": "**Not added.** Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
+        "already_configured": "**Not added.** This printer is already set up.",
+        "bridge_active": "**Not added.** This printer already runs through the Spooly bridge. A printer can only use one way.",
+        "klipper_cloud_active": "**Not added.** This printer already runs through your Creality account in Spooly.",
+        "creality_cloud_active": "**Not added.** Your Creality account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice.",
+        "prusa_cloud_active": "**Not added.** Your Prusa account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice."
       },
       "create_entry": {
-        "default": "{name} has been added. It now appears in Spooly under Printers, with live display and material slots."
+        "default": "**Added.** {name} now runs through Home Assistant. Spooly tracks your usage on its own from now on, you find the printer in Spooly under Printers."
       }
     }
   },
@@ -399,17 +400,17 @@
           }
         },
         "abort": {
-          "cloud_active": "{name} is connected to your Bambu account in Spooly. Spooly already reads it there, and Home Assistant supplies the missing grams by itself. It only runs entirely through Home Assistant in LAN mode. One way per printer: that way no print is counted twice.",
-          "printer_limit": "No more than 20 printers per account can run through Home Assistant.",
-          "not_enabled": "Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
-          "entry_not_loaded": "The Spooly integration is not loaded right now.",
-          "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
-          "unknown": "Spooly answered unexpectedly. Details are in the log.",
-          "reauth_needed": "Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
-          "bridge_active": "This printer already runs through the Spooly bridge. A printer can only use one way.",
-          "klipper_cloud_active": "This printer already runs through your Creality account in Spooly.",
-          "creality_cloud_active": "Your Creality account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice.",
-          "prusa_cloud_active": "Your Prusa account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice."
+          "cloud_active": "**Not added.** {name} still reports through your Bambu account, and Spooly already reads it there. To run it fully through Home Assistant, switch it to LAN Only on the display and try again in a few minutes.",
+          "printer_limit": "**Not added.** No more than 20 printers per account can run through Home Assistant.",
+          "not_enabled": "**Not added.** Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
+          "entry_not_loaded": "**That did not work.** The Spooly integration is not loaded right now.",
+          "cannot_connect": "**Not added.** Spooly cannot be reached right now. Check the internet connection and try again.",
+          "unknown": "**Not added.** Spooly answered unexpectedly. Details are in the log.",
+          "reauth_needed": "**Not added.** Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
+          "bridge_active": "**Not added.** This printer already runs through the Spooly bridge. A printer can only use one way.",
+          "klipper_cloud_active": "**Not added.** This printer already runs through your Creality account in Spooly.",
+          "creality_cloud_active": "**Not added.** Your Creality account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice.",
+          "prusa_cloud_active": "**Not added.** Your Prusa account is connected to Spooly. Disconnect it there first if this printer should run through Home Assistant. Otherwise every print would arrive twice."
         }
       }
     }
@@ -713,18 +714,9 @@
         "no": "No, just read along"
       }
     },
-    "word": {
+    "pick": {
       "options": {
-        "verified": "Verified",
-        "beta": "Beta",
-        "ready": "Ready",
-        "printing": "Printing",
-        "unknown": "unknown",
-        "with_ams": "{ams} AMS, {slots} slots",
-        "without_ams": "No AMS, 1 spool",
-        "manual": "Enter address yourself",
-        "printer": "Bambu printer",
-        "no_klipper_found": "Spooly found no Klipper printer in your home network. Enter the address yourself."
+        "manual": "Enter address yourself"
       }
     }
   }

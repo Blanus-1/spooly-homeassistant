@@ -111,7 +111,7 @@ async def test_way_to_subentry(hass: HomeAssistant, aioclient_mock: AiohttpClien
     assert netz.aufrufe == [(CREALITY_HOST, 9999)]
 
     assert result["step_id"] == "creality_result"
-    assert result["description_placeholders"] == {"model": "K2 Plus", "status": "Beta", "cfs": "2", "slots": "8"}
+    assert result["description_placeholders"] == {"model": "K2 Plus", "cfs": "2", "slots": "8"}
     # der Hostname des Druckers ist die Vorbelegung
     assert suggested(result, "name") == "K2Plus-Werkstatt"
     result = await configure(hass, result, {"name": "  Kinderzimmer "})
@@ -148,7 +148,7 @@ async def test_way_to_subentry(hass: HomeAssistant, aioclient_mock: AiohttpClien
 async def test_verified_model_skips_recording(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz) -> None:
     entry, fake = await setup_lan(hass, aioclient_mock, capabilities=caps(geprueft=("K2 Plus",)))
     result = await bis_ergebnis(hass, entry)
-    assert result["description_placeholders"]["status"] == "Verified"
+    assert "status" not in result["description_placeholders"]
     result = await configure(hass, result, {"name": "K2 Werkstatt"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"]["record_prints"] == 0
@@ -167,7 +167,7 @@ async def test_printer_without_cfs(hass: HomeAssistant, aioclient_mock: AiohttpC
     netz.roh = json.loads(json.dumps(VERTRAG["faelle"]["k1_ohne_cfs"]["ws"]))
     entry, _ = await setup_lan(hass, aioclient_mock, capabilities=caps())
     result = await bis_ergebnis(hass, entry)
-    assert result["description_placeholders"] == {"model": "K1C", "status": "Beta", "cfs": "0", "slots": "1"}
+    assert result["description_placeholders"] == {"model": "K1C", "cfs": "0", "slots": "1"}
 
 
 async def test_hostname_that_is_an_address_never_goes_out(

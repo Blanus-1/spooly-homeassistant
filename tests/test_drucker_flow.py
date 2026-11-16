@@ -116,6 +116,11 @@ def options_of(result, field: str) -> list[dict]:
     return result["data_schema"].schema[key].config["options"]
 
 
+def translation_key_of(result, field: str) -> str | None:
+    key = next(k for k in result["data_schema"].schema if str(k) == field)
+    return result["data_schema"].schema[key].config.get("translation_key")
+
+
 def suggested(result, field: str):
     key = next(k for k in result["data_schema"].schema if str(k) == field)
     return (key.description or {}).get("suggested_value")
@@ -156,9 +161,11 @@ async def test_search_way_to_subentry(hass: HomeAssistant, aioclient_mock: Aioht
     assert result["step_id"] == "pick"
     assert result["description_placeholders"] == {"count": "1"}
     assert options_of(result, "printer") == [
-        {"value": BETA["serial"], "label": "A1 Kinderzimmer (A1 mini · 192.168.1.60) · Beta"},
-        {"value": "manual", "label": "Enter address yourself"},
+        {"value": BETA["serial"], "label": "A1 Kinderzimmer (A1 mini · 192.168.1.60)"},
+        {"value": "manual", "label": "manual"},
     ]
+    # "manual" übersetzt das Frontend in der Sprache des Nutzers, nicht der Server
+    assert translation_key_of(result, "printer") == "pick"
     result = await configure(hass, result, {"printer": BETA["serial"]})
 
     assert result["step_id"] == "details"
@@ -170,10 +177,9 @@ async def test_search_way_to_subentry(hass: HomeAssistant, aioclient_mock: Aioht
     assert result["step_id"] == "result"
     assert result["description_placeholders"] == {
         "model": "A1 mini",
-        "status": "Beta",
-        "slots": "1 AMS, 4 slots",
+        "ams": "1",
+        "slots": "4",
         "firmware": "01.08.02.00",
-        "state": "Ready",
     }
     assert suggested(result, "name") == "A1 Kinderzimmer"
     result = await configure(hass, result, {"name": "  Kinderzimmer "})
@@ -221,7 +227,7 @@ async def test_verified_model_skips_recording(hass: HomeAssistant, aioclient_moc
     netz.suche.return_value = [GEPRUEFT]
     entry, fake = await setup_lan(hass, aioclient_mock)
     result = await bis_ergebnis(hass, entry, GEPRUEFT)
-    assert result["description_placeholders"]["status"] == "Verified"
+    assert "status" not in result["description_placeholders"]
     # ohne Namen in der Suche gilt das Modell als Name
     assert suggested(result, "name") == "X1C"
     result = await configure(hass, result, {"name": "X1C Werkstatt"})
@@ -283,8 +289,9 @@ async def test_unknown_model_and_name(hass: HomeAssistant, aioclient_mock: Aioht
     result = await configure(
         hass, result, {"host": "192.168.1.70", "serial": GEPRUEFT["serial"], "access_code": CODE}
     )
-    assert result["description_placeholders"]["slots"] == "No AMS, 1 spool"
-    assert result["description_placeholders"]["state"] == "Printing"
+    assert result["description_placeholders"]["ams"] == "0"
+    assert result["description_placeholders"]["slots"] == "1"
+    assert "state" not in result["description_placeholders"]
     assert result["description_placeholders"]["model"] == "Bambu Lab"
     assert suggested(result, "name") == "Bambu Lab"
     # zu lang ist ungültig
@@ -292,7 +299,7 @@ async def test_unknown_model_and_name(hass: HomeAssistant, aioclient_mock: Aioht
     assert result["errors"] == {"name": "invalid_name"}
     result = await configure(hass, result, {"name": "Bambu"})
     assert result["step_id"] == "record"
-    assert result["description_placeholders"] == {"model": "Bambu printer"}
+    assert result["description_placeholders"] == {"model": "Bambu"}
     result = await configure(hass, result, {"record": "no"})
     assert result["data"]["model"] is None
     assert fake.registered[0]["model"] is None
@@ -414,7 +421,8 @@ async def test_no_verified_models_says_all_beta(hass: HomeAssistant, aioclient_m
     # dasselbe Formular, die Eingabe geht in die Suche
     result = await configure(hass, result, {"vendor": "bambu"})
     assert result["step_id"] == "pick"
-    assert "Beta" in options_of(result, "printer")[0]["label"]
+    # kein Status im Label: Geprüft oder Beta steht im ersten Schritt
+    assert options_of(result, "printer")[0]["label"] == "A1 Kinderzimmer (A1 mini · 192.168.1.60)"
 
 
 async def test_entry_not_loaded(hass: HomeAssistant, netz) -> None:
@@ -659,4 +667,14 @@ def test_every_key_used_in_code_has_a_text() -> None:
     for reason in re.findall(r'reason="(\w+)"', config[config.index("class SpoolyOptionsFlow") : config.index("class SpoolyConfigFlow")]):
         assert reason in options["abort"], reason
     assert set(options["step"]["init"]["menu_options"]) == {"settings", "stop_recording", "send_diagnostics"}
-    assert set(STRINGS["selector"]["word"]["options"]) >= {"verified", "beta", "ready", "printing", "unknown", "with_ams", "without_ams", "manual", "printer"}
+    # Wörter stehen nur in den Übersetzungen, nie in Platzhaltern: das Auswahlfeld "word" gibt es nicht mehr
+    assert "word" not in STRINGS["selector"]
+    assert set(STRINGS["selector"]["pick"]["options"]) == {"manual"}
+    assert "klipper_none_found" in printer["error"]
+    for text in (flow, klipper, creality, prusa):
+        assert "_worte" not in text and "async_get_translations" not in text
+    # ein Abbruch ist rot gemeint: jeder Grund beginnt mit dem Ergebnis, nur der Erfolg nicht
+    for name, grund in (("abort", printer["abort"]), ("fix_flow", issue["abort"])):
+        for key, text in grund.items():
+            assert text.startswith(("**Not added.** ", "**That did not work.** ")), (name, key)
+    assert printer["create_entry"]["default"].startswith("**Added.** ")

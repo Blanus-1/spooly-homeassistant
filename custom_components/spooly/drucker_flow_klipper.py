@@ -138,17 +138,17 @@ class KlipperSchritte:
             gewaehlt = user_input[CONF_PRINTER]
             self._fund = self._treffer[int(gewaehlt)] if gewaehlt.isdigit() else None
             return await self.async_step_klipper_manual()
-        worte = await self._worte()
         optionen = []
         for i, fund in enumerate(self._treffer):
             adresse = f"{fund['host']}:{fund['port']}"
             label = f"{fund['name']} ({adresse})" if fund["name"] else adresse
             optionen.append(SelectOptionDict(value=str(i), label=label))
-        optionen.append(SelectOptionDict(value=MANUAL, label=worte["manual"]))
+        # der Text von "manual" kommt aus den Übersetzungen (selector.pick), in der Sprache des Nutzers
+        optionen.append(SelectOptionDict(value=MANUAL, label=MANUAL))
         schema = vol.Schema(
             {
                 vol.Required(CONF_PRINTER, default=optionen[0]["value"]): SelectSelector(
-                    SelectSelectorConfig(options=optionen, mode=SelectSelectorMode.LIST)
+                    SelectSelectorConfig(options=optionen, mode=SelectSelectorMode.LIST, translation_key="pick")
                 )
             }
         )
@@ -161,7 +161,6 @@ class KlipperSchritte:
     async def async_step_klipper_manual(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         self._formular = "klipper_manual"
         fehler: dict[str, str] = {}
-        hinweis = ""
         if user_input is not None:
             self._host, self._port = user_input[CONF_HOST].strip(), user_input[CONF_PORT]
             if not await self._host_aufloesen(self._host):
@@ -177,7 +176,7 @@ class KlipperSchritte:
                 self._host, self._port = self._fund["host"], self._fund["port"]
             if self._nichts_gefunden:
                 self._nichts_gefunden = False
-                hinweis = (await self._worte())["no_klipper_found"] + "\n\n"
+                fehler = fehler or {"base": "klipper_none_found"}
         schema = vol.Schema(
             {
                 vol.Required(CONF_HOST): str,
@@ -188,7 +187,6 @@ class KlipperSchritte:
         return self.async_show_form(
             step_id="klipper_manual",
             data_schema=self.add_suggested_values_to_schema(schema, {CONF_HOST: self._host, CONF_PORT: self._port}),
-            description_placeholders={"hint": hinweis},
             errors=fehler,
         )
 
@@ -236,7 +234,7 @@ class KlipperSchritte:
 
     # Ergebnis und Name
 
-    def _zeige_klipper_ergebnis(self, worte: dict[str, str], fehler: dict[str, str]) -> SubentryFlowResult:
+    def _zeige_klipper_ergebnis(self, fehler: dict[str, str]) -> SubentryFlowResult:
         name = self._name or (self._fund or {}).get("name") or self._model
         schema = vol.Schema({vol.Required(CONF_NAME): str})
         return self.async_show_form(
@@ -244,8 +242,7 @@ class KlipperSchritte:
             data_schema=self.add_suggested_values_to_schema(schema, {CONF_NAME: name}),
             description_placeholders={
                 "model": self._model,
-                "status": worte["verified"] if self._model in self._verified_klipper else worte["beta"],
-                "firmware": self._firmware or worte["unknown"],
+                "firmware": self._firmware or "?",
                 "heads": str(self._koepfe),
             },
             errors=fehler,
@@ -261,13 +258,13 @@ class KlipperSchritte:
                 return await self._klipper_anmelden("klipper_result")
             else:
                 return await self.async_step_klipper_record()
-        return self._zeige_klipper_ergebnis(await self._worte(), fehler)
+        return self._zeige_klipper_ergebnis(fehler)
 
     async def async_step_klipper_record(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if user_input is not None:
             self._record = user_input[CONF_RECORD] == "yes"
             return await self._klipper_anmelden("klipper_record")
-        return self._zeige_mitschnitt(await self._worte(), {}, "klipper_record")
+        return self._zeige_mitschnitt({}, "klipper_record")
 
     # Anmelden bei Spooly
 
@@ -277,10 +274,9 @@ class KlipperSchritte:
         fehler = await anmelden_klipper(self._client, self._key, self._name, self._hostname, self._firmware)
         if fehler == "cannot_connect":
             # der Nutzer darf es im selben Formular noch einmal versuchen
-            worte = await self._worte()
             if schritt == "klipper_result":
-                return self._zeige_klipper_ergebnis(worte, {"base": "cannot_connect"})
-            return self._zeige_mitschnitt(worte, {"base": "cannot_connect"}, schritt)
+                return self._zeige_klipper_ergebnis({"base": "cannot_connect"})
+            return self._zeige_mitschnitt({"base": "cannot_connect"}, schritt)
         if fehler == "reauth_needed":
             self._get_entry().async_start_reauth(self.hass)
         if fehler:
