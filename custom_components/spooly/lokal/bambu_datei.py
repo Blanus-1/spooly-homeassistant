@@ -6,10 +6,11 @@ Gleiche Regeln wie die App (syncBambuFiles.ts, titelSuche.ts). Nur lesen, nie di
 from __future__ import annotations
 
 import base64
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 import ftplib
 from functools import partial
+import io
 import json
 import re
 import time
@@ -18,6 +19,7 @@ import unicodedata
 import zipfile
 import zlib
 
+from .bambu_gcode import filamente, gramm_bis_schicht, gramm_je_mm_aus, platte_aus
 from .ftps import BambuFtps, TooBig, connect_printer, open_zip
 
 FOUND = "found"
@@ -34,6 +36,10 @@ SLICE_MAX = 1024 * 1024
 IMAGE_MAX = 600 * 1024
 MODEL_HEAD_MAX = 256 * 1024
 PROJECT_MAX = 512 * 1024
+# G-Code der Platte: höchstens so viele Zeichen lesen, die Marke der Abbruch-Schicht steht meist weit davor
+GCODE_MAX = 64 * 1024 * 1024
+GCODE_LINE = 64 * 1024
+MAX_FILAMENTS = 32
 # der Server nimmt 2 MiB Body, wir bleiben darunter
 BODY_MAX = 1_800_000
 # mehr Treffer als das werden nicht verglichen, jeder kostet ein paar Abrufe
@@ -109,14 +115,7 @@ def plan_fits(slice_info: str, plate: int | None, mapping: Any) -> bool:
     planned = sum(_valid_slot(v) for v in mapping)
     if planned == 0:
         return True
-    # an </plate> teilen statt mit .*? suchen: bleibt auch bei einer kaputten Datei ohne Endmarken schnell
-    plates = [part[m.start() :] for part in slice_info.split("</plate>")[:-1] if (m := re.search(r"<plate\b", part))]
-
-    def index(p: str) -> int | None:
-        m = re.search(r'<metadata\s+key="index"\s+value="(\d+)"', p)
-        return int(m.group(1)) if m else None
-
-    chosen = plates[0] if len(plates) == 1 else next((p for p in plates if index(p) == (plate or 1)), None)
+    chosen = platte_aus(slice_info, plate)
     if chosen is None:
         return False
 
@@ -189,7 +188,7 @@ def _entry(zf: zipfile.ZipFile, name: str, limit: int) -> bytes | None:
     return zf.read(info)
 
 
-def _optional(ftp: BambuFtps, read: Callable[[], bytes | None]) -> bytes | None:
+def _optional(ftp: BambuFtps, read: Callable[[], Any]) -> Any:
     """Ein Teil der 3MF, best effort: fehlt er oder scheitert der Abruf, gibt es None."""
     if ftp.broken:
         return None
@@ -203,7 +202,34 @@ def _text(raw: bytes | None) -> str | None:
     return raw.decode("utf-8", "replace") if raw else None
 
 
-def build_body(ftp: BambuFtps, job: dict[str, Any], hits: list[str], by_title: bool) -> dict[str, Any] | None:
+def _gcode_lines(f: Any, deadline: float | None) -> Iterator[str]:
+    """Zeilen des G-Codes mit Obergrenze und Frist. Beides überschritten: TooBig, denn halbe Summen wären falsch."""
+    total = count = 0
+    while line := f.readline(GCODE_LINE):  # lange Zeilen kommen in Stücken, der Speicher bleibt klein
+        total += len(line)
+        count += 1
+        if total > GCODE_MAX or (deadline is not None and count % 1000 == 0 and time.monotonic() > deadline):
+            raise TooBig
+        yield line
+
+
+def _bis_abbruch(
+    zf: zipfile.ZipFile, slice_info: str, plate: int, layer: int, deadline: float | None
+) -> list[dict[str, Any]] | None:
+    """Gramm je Filament bis zur Abbruch-Schicht. None: kein G-Code oder keine Längen in slice_info."""
+    name = f"Metadata/plate_{plate}.gcode"
+    used = {fid: g for fid, (g, _) in filamente(slice_info, plate).items() if g > 0}
+    per_mm = gramm_je_mm_aus(slice_info, plate)
+    if name not in zf.NameToInfo or not used or not per_mm:
+        return None
+    with zf.open(name) as raw, io.TextIOWrapper(raw, encoding="utf-8", errors="replace") as text:
+        grams = gramm_bis_schicht(_gcode_lines(text, deadline), layer, per_mm)
+    return [{"slicer_id": fid, "gramm": round(grams.get(fid, 0.0), 2)} for fid in sorted(used)[:MAX_FILAMENTS]]
+
+
+def build_body(
+    ftp: BambuFtps, job: dict[str, Any], hits: list[str], by_title: bool, deadline: float | None = None
+) -> dict[str, Any] | None:
     """Body für POST .../file, None wenn die Datei nicht eindeutig oder nicht auswertbar ist."""
     first: tuple[str, zipfile.ZipFile, bytes] | None = None
     for path in hits:
@@ -226,6 +252,10 @@ def build_body(ftp: BambuFtps, job: dict[str, Any], hits: list[str], by_title: b
     model = _text(_optional(ftp, lambda: _model_head(zf)))
     settings = _text(_optional(ftp, lambda: _entry(zf, PROJECT, PROJECT_MAX)))
     mtime = ftp.mdtm(path)
+    layer = job.get("abbruch_schicht")
+    cut: list[dict[str, Any]] | None = None
+    if job.get("abgebrochen") and isinstance(layer, int) and not isinstance(layer, bool) and layer >= 0:
+        cut = _optional(ftp, lambda: _bis_abbruch(zf, slice_info, plate, layer, deadline))
 
     def make(image: str | None, settings: str | None, model: str | None) -> dict[str, Any]:
         body: dict[str, Any] = {
@@ -234,7 +264,12 @@ def build_body(ftp: BambuFtps, job: dict[str, Any], hits: list[str], by_title: b
             "slice_info": slice_info,
             "datei_zeit": mtime,
         }
-        for key, value in (("modell_kopf", model), ("projekt_einstellungen", settings), ("bild", image)):
+        for key, value in (
+            ("modell_kopf", model),
+            ("projekt_einstellungen", settings),
+            ("bild", image),
+            ("bis_abbruch", cut),
+        ):
             if value:
                 body[key] = value
         return body
@@ -286,7 +321,7 @@ def _job_result(ftp: BambuFtps, job: dict[str, Any], paths: list[str], memo: dic
     if len(hits) > MAX_HITS:
         return Result(UNCLEAR)
     try:
-        body = build_body(ftp, job, hits, by_title)
+        body = build_body(ftp, job, hits, by_title, deadline)
     except BAD_FILE:
         return Result(UNCLEAR)
     except ftplib.all_errors:

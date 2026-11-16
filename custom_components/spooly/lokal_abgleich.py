@@ -44,6 +44,8 @@ class LocalSync:
         self._results: dict[str, str] = {}
         self._tries: dict[str, int] = {}
         self._done: set[str] = set()
+        # Aufträge, bei denen die Gramm bis zum Abbruch aus dem G-Code mitgeschickt wurden
+        self._gcode: set[str] = set()
 
     async def async_run(self, _now: datetime | None = None) -> None:
         if self._running or self._blocked:
@@ -143,6 +145,8 @@ class LocalSync:
             return
         try:
             if result.kind == FOUND:
+                if result.body and result.body.get("bis_abbruch"):
+                    self._gcode.add(job_id)
                 answer = await self._client.send_lan_bambu_file(job_id, result.body)
                 self._note(job_id, answer.get("ergebnis", "unknown"), done=True)
             else:
@@ -165,6 +169,7 @@ class LocalSync:
             del self._results[oldest]
             self._tries.pop(oldest, None)
             self._done.discard(oldest)
+            self._gcode.discard(oldest)
 
     def diagnostics(self) -> dict[str, Any]:
         return {
@@ -173,7 +178,13 @@ class LocalSync:
             "last_run": self.last_run.isoformat() if self.last_run else None,
             "open_jobs": self.open_jobs,
             "jobs": [
-                {"id": job_id, "result": text, "tries": self._tries.get(job_id, 0), "done": job_id in self._done}
+                {
+                    "id": job_id,
+                    "result": text,
+                    "tries": self._tries.get(job_id, 0),
+                    "done": job_id in self._done,
+                    "gcode": job_id in self._gcode,
+                }
                 for job_id, text in self._results.items()
             ],
         }

@@ -121,7 +121,7 @@ async def test_own_printer_without_subentry_has_no_address(hass: HomeAssistant, 
     assert fake.lan_queries == [{}]
     knock.assert_not_called()
     read.assert_not_called()
-    assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": "no_address", "tries": 0, "done": False}]
+    assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": "no_address", "tries": 0, "done": False, "gcode": False}]
 
 
 async def test_other_serial_in_subentry_is_not_used(hass: HomeAssistant, aioclient_mock, leser, knock) -> None:
@@ -140,7 +140,7 @@ async def test_printer_off_waits(hass: HomeAssistant, aioclient_mock, leser, kno
         entry, fake = await setup(hass, aioclient_mock, lan)
         await run(hass)
     read.assert_not_called()
-    assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": "printer_offline", "tries": 0, "done": False}]
+    assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": "printer_offline", "tries": 0, "done": False, "gcode": False}]
 
 
 async def test_option_off_and_no_subentry_does_nothing(hass: HomeAssistant, aioclient_mock, leser) -> None:
@@ -183,7 +183,7 @@ async def test_own_code_stays_out_of_log_and_diagnostics(
             await run(hass)
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
 
-    assert diagnostics["local_bambu"]["jobs"] == [{"id": "j1", "result": "unreachable", "tries": 1, "done": False}]
+    assert diagnostics["local_bambu"]["jobs"] == [{"id": "j1", "result": "unreachable", "tries": 1, "done": False, "gcode": False}]
     for text in (json.dumps(diagnostics), caplog.text):
         for secret in (PRINTER_CODE, PRINTER_HOST, "GEHEIMESZERTIFIKAT"):
             assert secret not in text

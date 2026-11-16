@@ -406,6 +406,70 @@ def test_body_matches_server_fixture() -> None:
     assert results["j1"].body == FIXTURE
 
 
+# ── Gramm bis zum Abbruch aus dem G-Code ──
+CUT_SLICE = """<config><plate><metadata key="index" value="1"/>
+<filament id="1" used_m="1.0" used_g="10"/><filament id="2" used_m="1.0" used_g="20"/><filament id="3" used_m="0" used_g="0"/>
+</plate></config>"""
+CUT_GCODE = "M83\nT0\nG1 E100\nM73 L1\nG1 E50\nM73 L2\nT1\nG1 E100\nM73 L3\nG1 E100\n"
+
+
+def cut_entries(gcode: str | None = CUT_GCODE) -> dict[str, bytes]:
+    entries = {"Metadata/slice_info.config": CUT_SLICE.encode()}
+    if gcode is not None:
+        entries["Metadata/plate_1.gcode"] = gcode.encode()
+    return entries
+
+
+def test_aborted_job_gets_grams_until_the_layer() -> None:
+    result, _ = one_file(cut_entries(), abgebrochen=True, abbruch_schicht=2)
+    assert result.body["bis_abbruch"] == [{"slicer_id": 1, "gramm": 1.5}, {"slicer_id": 2, "gramm": 2.0}]
+    result, _ = one_file(cut_entries(), abgebrochen=True, abbruch_schicht=1)
+    assert result.body["bis_abbruch"] == [{"slicer_id": 1, "gramm": 1.5}, {"slicer_id": 2, "gramm": 0.0}]
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {},
+        {"abgebrochen": False, "abbruch_schicht": 2},
+        {"abgebrochen": True, "abbruch_schicht": None},
+        {"abgebrochen": True, "abbruch_schicht": -1},
+        {"abgebrochen": True, "abbruch_schicht": True},
+        {"abgebrochen": True},
+    ],
+)
+def test_no_cut_fields_no_bis_abbruch(over: dict) -> None:
+    result, _ = one_file(cut_entries(), **over)
+    assert "bis_abbruch" not in result.body
+
+
+def test_aborted_job_without_gcode_has_no_field() -> None:
+    result, _ = one_file(cut_entries(None), abgebrochen=True, abbruch_schicht=2)
+    assert result.kind == FOUND and "bis_abbruch" not in result.body
+
+
+def test_unreadable_gcode_leaves_the_field_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bambu_datei, "GCODE_MAX", 10)
+    result, _ = one_file(cut_entries(), abgebrochen=True, abbruch_schicht=2)
+    assert result.kind == FOUND and "bis_abbruch" not in result.body
+
+
+def test_gcode_after_the_deadline_leaves_the_field_out() -> None:
+    gcode = "M83\nT0\n" + "G1 E1\n" * 5000
+    files = {"/Datei.gcode.3mf": make_3mf(cut_entries(gcode))}
+    ftp = FakeFtp(files)
+    # Frist schon vorbei: das Lesen bricht nach 1000 Zeilen ab, eine halbe Summe wird nicht geschickt
+    result = bambu_datei._job_result(ftp, job(subtask_name="Datei", abgebrochen=True, abbruch_schicht=2), list(files), {}, 0.0)
+    assert result.kind == FOUND and "bis_abbruch" not in result.body
+
+
+def test_cut_stays_in_a_shrunk_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    entries = cut_entries() | {"Metadata/plate_1.png": noise(50 * KB, 1)}
+    monkeypatch.setattr(bambu_datei, "BODY_MAX", 20 * KB)
+    body = one_file(entries, abgebrochen=True, abbruch_schicht=2)[0].body
+    assert "bild" not in body and len(body["bis_abbruch"]) == 2
+
+
 # ── Fehler am Drucker ──
 def test_printer_not_reachable() -> None:
     def refuse(ip: str, code: str):

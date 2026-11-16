@@ -87,6 +87,19 @@ async def test_no_open_jobs_means_no_ftps_and_no_codes(hass: HomeAssistant, aioc
     read.assert_not_called()
 
 
+async def test_diagnostics_show_whether_gcode_grams_went_out(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    cut = BODY | {"bis_abbruch": [{"slicer_id": 1, "gramm": 1.5}]}
+
+    def read(ip, code, jobs, deadline):
+        return {j["id"]: Result(FOUND, cut if j["id"] == "j1" else BODY) for j in jobs}
+
+    with patch(PATCH_READ, side_effect=read):
+        entry, _ = await setup(hass, aioclient_mock, lan=lan("j1", "j2"))
+        await tick(hass)
+    jobs = {j["id"]: j["gcode"] for j in entry.runtime_data.local.diagnostics()["jobs"]}
+    assert jobs == {"j1": True, "j2": False}
+
+
 async def test_booked_job_is_reported_once(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     with patch(PATCH_READ, return_value={"j1": Result(FOUND, BODY)}) as read:
         _, fake = await setup(hass, aioclient_mock, lan=lan("j1"))
@@ -131,7 +144,7 @@ async def test_gives_up_after_three_tries(hass: HomeAssistant, aioclient_mock: A
         assert lan_writes(fake) == []
         # nach dem dritten Versuch fragt der Lauf nicht einmal mehr die Codes ab
         assert fake.lan_queries.count({"codes": "true"}) == 3
-        assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": kind, "tries": 3, "done": True}]
+        assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": kind, "tries": 3, "done": True, "gcode": False}]
 
 
 async def test_printer_off_costs_no_codes_and_no_tries(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, knock) -> None:
@@ -144,7 +157,7 @@ async def test_printer_off_costs_no_codes_and_no_tries(hass: HomeAssistant, aioc
         assert fake.lan_queries == [{}] * 5
         read.assert_not_called()
         assert entry.runtime_data.local.diagnostics()["jobs"] == [
-            {"id": "j1", "result": "printer_offline", "tries": 0, "done": False}
+            {"id": "j1", "result": "printer_offline", "tries": 0, "done": False, "gcode": False}
         ]
 
         # der Drucker ist wieder an: der Druck wird gelesen
@@ -173,7 +186,7 @@ async def test_missing_code_counts_as_try(hass: HomeAssistant, aioclient_mock: A
             await tick(hass)
     read.assert_not_called()
     assert fake.lan_queries.count({"codes": "true"}) == 3
-    assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": "no_code", "tries": 3, "done": True}]
+    assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": "no_code", "tries": 3, "done": True, "gcode": False}]
 
 
 async def test_memory_keeps_at_most_500_ids(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -239,7 +252,7 @@ async def test_access_code_stays_out_of_log_and_diagnostics(
             await tick(hass)
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
 
-    assert diagnostics["local_bambu"]["jobs"] == [{"id": "j1", "result": UNREACHABLE, "tries": 1, "done": False}]
+    assert diagnostics["local_bambu"]["jobs"] == [{"id": "j1", "result": UNREACHABLE, "tries": 1, "done": False, "gcode": False}]
     assert diagnostics["local_bambu"]["open_jobs"] == 1
     assert diagnostics["local_bambu"]["last_run"]
     for text in (json.dumps(diagnostics), caplog.text):
