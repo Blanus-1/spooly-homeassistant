@@ -4,8 +4,6 @@ Zeigt deine Spulen und Slots aus [Spooly](https://spooly.eu) in Home Assistant a
 
 [English version below](#spooly-for-home-assistant)
 
-> **Beta:** Die Integration braucht die Spooly-API. Die ist gerade nur für freigeschaltete Konten offen.
-
 ## Was du siehst
 
 - **Je Spule ein Gerät** (`#Nummer Name`, ohne Nummer nur der Name) mit
@@ -20,6 +18,30 @@ Zeigt deine Spulen und Slots aus [Spooly](https://spooly.eu) in Home Assistant a
 - **Aufrufe heute** (Konto-Diagnose, standardmäßig deaktiviert). Zeigt, wie viele der erlaubten Abrufe verbraucht sind.
 
 Neue Spulen und Slots erscheinen ohne Neustart. Archivierte oder gelöschte Spulen werden `nicht verfügbar`. Ihr Gerät kannst du dann in Home Assistant von Hand löschen.
+
+## Drucker im Heimnetz
+
+Die Integration liest Bambu-Lab-Drucker direkt im Heimnetz und meldet Spooly Druckstand, Materialplätze und Verbrauch. Dafür brauchst du weder ein Bambu-Konto noch Pro, ein gratis Spooly-Konto reicht.
+
+Du brauchst Home Assistant im selben Netz wie der Drucker (es muss durchgehend laufen), die Integration ab 0.7.0 und den Zugangscode des Druckers (acht Zeichen, am Display in den Netzwerk-Einstellungen).
+
+1. In Spooly unter Einstellungen, Geräte & Schlüssel Home Assistant verbinden. Spooly fragt dabei, ob Home Assistant deine Drucker mitlesen darf.
+2. In Home Assistant bei Spooly **Drucker hinzufügen**, dann Bambu Lab. Gefundene Drucker werden angezeigt, sonst gibst du Adresse und Seriennummer selbst ein.
+3. Zugangscode eingeben, einen Namen vergeben. Der Drucker erscheint in Spooly unter Drucker.
+
+Zugangscode und Adresse bleiben in Home Assistant, Spooly bekommt sie nie. Spooly liest nur mit und steuert den Drucker nie. Die Gramm stammen aus der Druckdatei auf dem Drucker.
+
+Geprüft ist der X1 Carbon, alle anderen Bambu-Modelle laufen als Beta. Bei einem Beta-Modell fragt Home Assistant, ob die nächsten drei Drucke als Mitschnitt an mich gehen dürfen (ohne Adresse und Zugangscode, nach 30 Tagen gelöscht). Einmal pro Stunde gehen kurze Betriebsdaten raus (Versionen, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehler und Zähler, nach 90 Tagen gelöscht). Abschalten in den Optionen unter „Betriebsdaten an Spooly senden“.
+
+Grenzen:
+
+- Endet ein Druck, während Home Assistant aus ist, kann er in Spooly fehlen.
+- Läuft der Drucker in Spooly schon über dein Bambu-Konto, lehnt Spooly ihn ab. Am Display auf „Nur LAN“ stellen, dann geht er über Home Assistant.
+- Für die Gramm braucht der Drucker die Druckdatei auf Speicherkarte oder USB-Stick. Fehlt sie, landet der Druck in der Nachkontrolle.
+- Manche Modelle lassen nur ein Programm gleichzeitig mitlesen.
+- Höchstens 20 Drucker pro Konto. Nicht dabei sind Anycubic mit Original-Firmware, Elegoo Centauri Carbon und FlashForge AD5X.
+
+Mehr dazu in der [Doku](https://spooly.eu/docs/home-assistant/printers).
 
 ## Anmeldung
 
@@ -72,7 +94,7 @@ tap_action:
 ## Was nicht geht
 
 - **Alle 5 Minuten**, nicht in Echtzeit. Nach einem Dienst wird sofort neu abgerufen.
-- **Spooly Pro** (die Testphase zählt mit) und die freigeschaltete API sind nötig. Läuft Pro ab, bleiben die Entitäten stehen und melden `nicht verfügbar`, bis Pro wieder aktiv ist.
+- **Sensoren und Dienste brauchen Spooly Pro** (die Testphase zählt mit). Drucker im Heimnetz lesen geht ohne Pro. Läuft Pro ab, bleiben die Entitäten stehen und melden `nicht verfügbar`, bis Pro wieder aktiv ist.
 - **Gleicher Druckername:** Spooly liefert keine Drucker-ID. Zwei Drucker mit demselben Namen sind deshalb nicht zu trennen, es erscheint nur der erste Slot gleichen Namens (mit einer Warnung im Protokoll). Benenne die Drucker in Spooly unterschiedlich.
 - Pro Tag sind 10.000 Aufrufe erlaubt, die Integration braucht rund 1.450.
 
@@ -90,8 +112,6 @@ Voraussetzung: Home Assistant 2026.8 oder neuer.
 
 # Spooly for Home Assistant
 
-> **Beta:** The integration needs the Spooly API, which is currently open to enabled accounts only.
-
 Shows your spools and printer slots from [Spooly](https://spooly.eu) in Home Assistant and can change them (weight, slots, storage location, archive). It also covers the maintenance of your printers.
 
 ## What you get
@@ -108,6 +128,30 @@ Shows your spools and printer slots from [Spooly](https://spooly.eu) in Home Ass
 - **Calls today** (account diagnostic, disabled by default). Shows how much of the allowed API usage is spent.
 
 New spools and slots appear without a restart. Archived or deleted spools become `unavailable`, and you can then delete their device by hand.
+
+## Printers on your network
+
+The integration reads Bambu Lab printers directly on your home network and reports print status, material slots and usage to Spooly. You need neither a Bambu account nor Pro, a free Spooly account is enough.
+
+You need Home Assistant on the same network as the printer (it has to run all the time), the integration 0.7.0 or newer and the access code of the printer (eight characters, on the display in the network settings).
+
+1. In Spooly under Settings, Devices & keys, connect Home Assistant. Spooly asks whether Home Assistant may read your printers.
+2. In Home Assistant, choose **Add printer** on Spooly, then Bambu Lab. Printers it finds are listed, otherwise you enter address and serial number yourself.
+3. Enter the access code and give it a name. The printer appears in Spooly under Printers.
+
+Access code and address stay in Home Assistant, Spooly never gets them. Spooly only reads along and never controls the printer. The grams come from the print file on the printer.
+
+The X1 Carbon is tested, all other Bambu models run as beta. For a beta model Home Assistant asks whether the next three prints may go to me as a recording (without address and access code, deleted after 30 days). Once an hour short operating data is sent (versions, and per printer manufacturer, model, firmware, connection, errors and counters, deleted after 90 days). You can switch it off in the options under "Send operating data to Spooly".
+
+Limitations:
+
+- If a print ends while Home Assistant is off, it can be missing in Spooly.
+- If the printer already runs in Spooly through your Bambu account, Spooly rejects it. Set it to "LAN Only" on the display and it runs through Home Assistant.
+- For the grams the printer needs the print file on a memory card or USB stick. If it is missing, the print ends up in the review queue.
+- Some models only allow one program to read along at a time.
+- At most 20 printers per account. Not included are Anycubic with stock firmware, Elegoo Centauri Carbon and FlashForge AD5X.
+
+More in the [docs](https://spooly.eu/en/docs/home-assistant/printers).
 
 ## Signing in
 
@@ -160,7 +204,7 @@ tap_action:
 ## What it does not do
 
 - **Every 5 minutes**, not real time. After a service call it fetches again right away.
-- **Spooly Pro** (the trial counts) and the enabled API are required. If Pro expires, the entities stay and show `unavailable` until Pro is active again.
+- **Sensors and services need Spooly Pro** (the trial counts). Reading printers on your network works without Pro. If Pro expires, the entities stay and show `unavailable` until Pro is active again.
 - **Same printer name:** Spooly gives no printer id. Two printers with the same name cannot be told apart, only the first slot of that name is shown (with a warning in the log). Give your printers different names in Spooly.
 - The daily limit is 10,000 calls, the integration uses about 1,450.
 
