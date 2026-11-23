@@ -57,7 +57,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 
@@ -66,6 +66,8 @@ OAUTH_CLIENT_ID = "spooly-home-assistant"
 OAUTH_SCOPE = "spooly.read spooly.write"
 
 UPDATE_INTERVAL = timedelta(minutes=5)
+# Konto, Wartung und Statistik ändern sich selten und kosten Spooly am meisten: nur stündlich und nach Aktionen
+SLOW_INTERVAL = timedelta(hours=1)
 
 # Obergrenze der API pro Seite
 PAGE_SIZE = 500

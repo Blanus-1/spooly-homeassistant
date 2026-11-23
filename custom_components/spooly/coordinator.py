@@ -1,8 +1,9 @@
-"""Holt alle fünf Minuten Konto, Spulen, Slots, Wartung und Statistik."""
+"""Holt alle fünf Minuten Spulen und Slots, Konto, Wartung und Statistik stündlich und nach Aktionen."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 import hashlib
 import logging
 from typing import Any
@@ -22,7 +23,7 @@ from .api import (
     SpoolyProExpiredError,
     SpoolyRateLimitError,
 )
-from .const import DOMAIN, UPDATE_INTERVAL
+from .const import DOMAIN, SLOW_INTERVAL, UPDATE_INTERVAL
 from .lan_manager import LanManager
 from .lokal_abgleich import LocalSync
 
@@ -76,18 +77,16 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
         self.lan = LanManager(hass, entry, client)
         self.hub_device_id = ""
         self._duplicate_slots: set[str] = set()
+        self._full_at: datetime | None = None
+
+    async def async_refresh_all(self) -> None:
+        """Nach einer Aktion alles neu holen, auch Wartung und Statistik."""
+        self._full_at = None
+        await self.async_request_refresh()
 
     async def _async_update_data(self) -> SpoolyData:
         try:
-            me = await self.client.get_me()
-            if me.get("account") == "free":
-                # alles außer /me antwortet ohne Pro mit 403
-                return SpoolyData(me=me)
-            spools = await self.client.get_spools()
-            slots = await self.client.get_slots()
-            maintenance = await self.client.get_maintenance()
-            today = dt_util.now()
-            statistics = await self.client.get_statistics(today.year, today.month)
+            return await self._fetch()
         except SpoolyAuthError as err:
             raise ConfigEntryAuthFailed from err
         except SpoolyProExpiredError as err:
@@ -109,6 +108,28 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
                 translation_placeholders={"error": str(err)},
             ) from err
 
+    async def _fetch(self) -> SpoolyData:
+        now = dt_util.utcnow()
+        old = self.data
+        if old and not old.free and self._full_at and now - self._full_at < SLOW_INTERVAL:
+            try:
+                spools = await self.client.get_spools()
+                slots = await self.client.get_slots()
+            except SpoolyProExpiredError:
+                pass  # Pro vorbei: /me entscheidet unten, ob das Konto jetzt frei ist
+            else:
+                return replace(old, spools={s["id"]: s for s in spools}, slots=self._index_slots(slots))
+
+        me = await self.client.get_me()
+        if me.get("account") == "free":
+            # alles außer /me antwortet ohne Pro mit 403
+            return SpoolyData(me=me)
+        spools = await self.client.get_spools()
+        slots = await self.client.get_slots()
+        maintenance = await self.client.get_maintenance()
+        today = dt_util.now()
+        statistics = await self.client.get_statistics(today.year, today.month)
+        self._full_at = now
         return SpoolyData(
             me=me,
             spools={s["id"]: s for s in spools},

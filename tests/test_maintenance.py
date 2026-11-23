@@ -11,11 +11,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from pytest_homeassistant_custom_component.components.diagnostics import get_diagnostics_for_config_entry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.spooly import async_remove_config_entry_device
-from custom_components.spooly.const import DOMAIN, UPDATE_INTERVAL
+from custom_components.spooly.const import DOMAIN, SLOW_INTERVAL
 from custom_components.spooly.entity import maint_printer_device_id
 
 from .common import make_printer, make_slot, make_task
@@ -149,38 +150,65 @@ async def test_statistics_use_month_of_the_instance(
     assert fake.statistics_queries[0] == ("2026", "11")
 
 
-async def test_task_vanishes_and_comes_back(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+async def refresh_hourly(hass: HomeAssistant, freezer) -> None:
+    freezer.tick(SLOW_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+async def test_maintenance_and_statistics_only_hourly(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer
+) -> None:
+    entry, fake = await setup_maintenance(hass, aioclient_mock)
+    reads = fake.paths.count("/maintenance"), len(fake.statistics_queries), fake.paths.count("/me")
+    spools = fake.paths.count("/spools")
+
+    # der 5-Minuten-Takt holt nur Spulen und Slots
+    fake.tasks = fake.tasks[:1]
+    await refresh(hass)
+    assert fake.paths.count("/spools") > spools
+    assert (fake.paths.count("/maintenance"), len(fake.statistics_queries), fake.paths.count("/me")) == reads
+    assert hass.states.get(task_entity(hass, entry, "task-2")).state == "soon"
+
+    # nach einer Stunde wieder alles
+    await refresh_hourly(hass, freezer)
+    assert fake.paths.count("/maintenance") == reads[0] + 1
+    assert len(fake.statistics_queries) == reads[1] + 1
+    assert hass.states.get(task_entity(hass, entry, "task-2")).state == STATE_UNAVAILABLE
+
+
+async def test_task_vanishes_and_comes_back(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer) -> None:
     entry, fake = await setup_maintenance(hass, aioclient_mock)
     kept = fake.tasks
     fake.tasks = kept[:1]
-    await refresh(hass)
+    await refresh_hourly(hass, freezer)
 
     assert hass.states.get(task_entity(hass, entry, "task-2")).state == STATE_UNAVAILABLE
     assert hass.states.get(task_entity(hass, entry)).state == "due"
 
     fake.tasks = kept
-    await refresh(hass, 2 * UPDATE_INTERVAL.total_seconds() + 2)
+    await refresh_hourly(hass, freezer)
     assert hass.states.get(task_entity(hass, entry, "task-2")).state == "soon"
 
 
-async def test_printer_vanishes_and_devices(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+async def test_printer_vanishes_and_devices(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer) -> None:
     entry, fake = await setup_maintenance(hass, aioclient_mock)
     devices = dr.async_get(hass)
     device = devices.async_get_device_by_identifier((DOMAIN, maint_printer_device_id(entry, "prn-1", NAME)), entry.entry_id)
     assert await async_remove_config_entry_device(hass, entry, device) is False
 
     fake.maint_printers, fake.tasks = [], []
-    await refresh(hass)
+    await refresh_hourly(hass, freezer)
     assert printer_state(hass, entry, "maintenance_due").state == STATE_UNAVAILABLE
     assert printer_state(hass, entry, "print_hours").state == STATE_UNAVAILABLE
     assert hass.states.get(task_entity(hass, entry)).state == STATE_UNAVAILABLE
     assert await async_remove_config_entry_device(hass, entry, device) is True
 
 
-async def test_new_task_appears_without_restart(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+async def test_new_task_appears_without_restart(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer) -> None:
     entry, fake = await setup_maintenance(hass, aioclient_mock)
     fake.tasks = [*fake.tasks, make_task("task-9", name="Lüfter prüfen", status="ok")]
-    await refresh(hass)
+    await refresh_hourly(hass, freezer)
     assert hass.states.get(task_entity(hass, entry, "task-9")).state == "ok"
 
 

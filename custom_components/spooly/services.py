@@ -170,7 +170,7 @@ async def _perform(coordinator: SpoolyCoordinator, action: Awaitable[None]) -> N
         await action
     except SpoolyError as err:
         raise _error(coordinator, err) from err
-    await coordinator.async_request_refresh()
+    await coordinator.async_refresh_all()
 
 
 async def _find_location(coordinator: SpoolyCoordinator, wanted: str) -> tuple[str, int | None]:

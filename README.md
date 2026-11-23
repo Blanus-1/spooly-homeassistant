@@ -93,7 +93,7 @@ tap_action:
 
 ## Was nicht geht
 
-- **Alle 5 Minuten**, nicht in Echtzeit. Nach einem Dienst wird sofort neu abgerufen.
+- **Spulen und Slots alle 5 Minuten**, Wartung, Statistik und Konto stündlich, nicht in Echtzeit. Nach einem Dienst wird sofort alles neu abgerufen.
 - **Sensoren und Dienste brauchen Spooly Pro** (die Testphase zählt mit). Drucker im Heimnetz lesen geht ohne Pro. Läuft Pro ab, bleiben die Entitäten stehen und melden `nicht verfügbar`, bis Pro wieder aktiv ist.
 - **Gleicher Druckername:** Spooly liefert keine Drucker-ID. Zwei Drucker mit demselben Namen sind deshalb nicht zu trennen, es erscheint nur der erste Slot gleichen Namens (mit einer Warnung im Protokoll). Benenne die Drucker in Spooly unterschiedlich.
 - Pro Tag sind 10.000 Aufrufe erlaubt, die Integration braucht rund 1.450.
@@ -203,7 +203,7 @@ tap_action:
 
 ## What it does not do
 
-- **Every 5 minutes**, not real time. After a service call it fetches again right away.
+- **Spools and slots every 5 minutes**, maintenance, statistics and account hourly, not real time. After a service call it fetches everything again right away.
 - **Sensors and services need Spooly Pro** (the trial counts). Reading printers on your network works without Pro. If Pro expires, the entities stay and show `unavailable` until Pro is active again.
 - **Same printer name:** Spooly gives no printer id. Two printers with the same name cannot be told apart, only the first slot of that name is shown (with a warning in the log). Give your printers different names in Spooly.
 - The daily limit is 10,000 calls, the integration uses about 1,450.

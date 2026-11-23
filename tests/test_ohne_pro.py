@@ -122,7 +122,8 @@ async def test_dialog_without_can_follow_field_runs_normally(
     # ältere Server kennen das Feld nicht
     entry, fake = await setup_lan(hass, aioclient_mock)
     del fake.me["can_follow"]
-    await entry.runtime_data.async_refresh()
+    await entry.runtime_data.async_refresh_all()
+    await hass.async_block_till_done()
     assert "can_follow" not in entry.runtime_data.data.me
 
     result = await start(hass, entry)

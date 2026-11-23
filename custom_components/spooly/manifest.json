@@ -9,5 +9,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Blanus-1/spooly-homeassistant/issues",
   "requirements": ["paho-mqtt>=2.1.0"],
-  "version": "0.7.0"
+  "version": "0.7.1"
 }
