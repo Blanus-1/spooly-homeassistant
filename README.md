@@ -42,12 +42,16 @@ Du brauchst Home Assistant im selben Netz wie der Drucker (es muss durchgehend l
 
 Zugangscode und Adresse bleiben in Home Assistant, Spooly bekommt sie nie. Spooly liest nur mit und steuert den Drucker nie. Die Gramm stammen aus der Druckdatei auf dem Drucker.
 
+**Bambu über das Bambu-Konto:** Läuft der Drucker in Spooly schon über dein Bambu-Konto, lässt er sich ab Integration 0.8.0 trotzdem hier hinzufügen, wenn Spooly das für dein Konto freigeschaltet hat. Den Zugangscode holt Home Assistant dann von Spooly, du tippst ihn nicht ein (Spooly kennt ihn über das Konto, er geht nur von Spooly zu Home Assistant). Klappt das nicht, fragt Home Assistant wie sonst danach. Home Assistant hat Vorrang: Solange es den Drucker im Heimnetz liest, ruht die Cloud-Verbindung für ihn. Ist Home Assistant aus, springt die Cloud nach einigen Minuten wieder ein.
+
+Die Option „Drucker im Heimnetz mitlesen“ ist ab 0.8.0 standardmäßig an. Eine in den Optionen gespeicherte Wahl bleibt, wie sie ist.
+
 Geprüft ist der X1 Carbon, alle anderen Bambu-Modelle laufen als Beta. Bei einem Beta-Modell fragt Home Assistant, ob die nächsten drei Drucke als Mitschnitt an mich gehen dürfen (ohne Adresse und Zugangscode, nach 30 Tagen gelöscht). Einmal pro Stunde gehen kurze Betriebsdaten raus (Versionen, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehler und Zähler, nach 90 Tagen gelöscht). Abschalten in den Optionen unter „Betriebsdaten an Spooly senden“.
 
 Grenzen:
 
 - Endet ein Druck, während Home Assistant aus ist, kann er in Spooly fehlen.
-- Läuft der Drucker in Spooly schon über dein Bambu-Konto, musst du ihn hier nicht hinzufügen, seine Drucke kommen schon darüber an. Drucke vom Display oder von der Speicherkarte liest Home Assistant trotzdem nach, wenn in den Einstellungen „Drucker im Heimnetz mitlesen“ an ist. Hinzufügen brauchst du einen Bambu nur im LAN-Modus („Nur LAN“ am Display).
+- Hat Spooly das Mitlesen für dein Bambu-Konto noch nicht freigeschaltet, meldet Home Assistant beim Hinzufügen „Läuft schon“: Die Drucke kommen dann über das Bambu-Konto an. Drucke vom Display oder von der Speicherkarte liest Home Assistant trotzdem nach, wenn in den Einstellungen „Drucker im Heimnetz mitlesen“ an ist. Im LAN-Modus („Nur LAN“ am Display) fügst du den Drucker wie bisher mit dem Zugangscode hinzu.
 - Für die Gramm braucht der Drucker die Druckdatei auf Speicherkarte oder USB-Stick. Fehlt sie, landet der Druck in der Nachkontrolle.
 - Manche Modelle lassen nur ein Programm gleichzeitig mitlesen.
 - Höchstens 20 Drucker pro Konto. Nicht dabei sind Anycubic mit Original-Firmware, Elegoo Centauri Carbon und FlashForge AD5X.
@@ -163,12 +167,16 @@ You need Home Assistant on the same network as the printer (it has to run all th
 
 Access code and address stay in Home Assistant, Spooly never gets them. Spooly only reads along and never controls the printer. The grams come from the print file on the printer.
 
+**Bambu through your Bambu account:** If the printer already runs in Spooly through your Bambu account, you can still add it here from integration 0.8.0 on, once Spooly has enabled that for your account. Home Assistant then fetches the access code from Spooly, so you don't type it (Spooly knows it through the account, it only travels from Spooly to Home Assistant). If that doesn't work, Home Assistant asks for the code as usual. Home Assistant takes priority: while it reads the printer on your home network, the cloud connection rests for that printer. When Home Assistant is off, the cloud takes over again after a few minutes.
+
+The option "Read printers on the home network" is on by default from 0.8.0. A choice saved in the options stays as it is.
+
 The X1 Carbon is tested, all other Bambu models run as beta. For a beta model Home Assistant asks whether the next three prints may go to me as a recording (without address and access code, deleted after 30 days). Once an hour short operating data is sent (versions, and per printer manufacturer, model, firmware, connection, errors and counters, deleted after 90 days). You can switch it off in the options under "Send operating data to Spooly".
 
 Limitations:
 
 - If a print ends while Home Assistant is off, it can be missing in Spooly.
-- If the printer already runs in Spooly through your Bambu account, you don't need to add it here, its prints already arrive that way. Home Assistant still reads prints started on the display or from the memory card when "Read printers on the home network" is on in the settings. You only add a Bambu printer here in LAN mode ("LAN Only" on the display).
+- If Spooly has not enabled reading along for your Bambu account yet, Home Assistant says "Already connected" when you add the printer: its prints arrive through the Bambu account. Home Assistant still reads prints started on the display or from the memory card when "Read printers on the home network" is on in the settings. In LAN mode ("LAN Only" on the display) you add the printer as before, with the access code.
 - For the grams the printer needs the print file on a memory card or USB stick. If it is missing, the print ends up in the review queue.
 - Some models only allow one program to read along at a time.
 - At most 20 printers per account. Not included are Anycubic with stock firmware, Elegoo Centauri Carbon and FlashForge AD5X.
