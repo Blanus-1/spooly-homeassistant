@@ -43,6 +43,10 @@ class SpoolyApiDisabledError(SpoolyError):
     """Die API ist für das Konto nicht freigeschaltet (403)."""
 
 
+class SpoolyProRequiredError(SpoolyError):
+    """Aufträge und Projekte gibt es nur mit Pro, nicht in der Testphase (403 pro_required)."""
+
+
 class SpoolyScopeError(SpoolyError):
     """Die Verbindung darf nur lesen (403 insufficient_scope)."""
 
@@ -91,7 +95,7 @@ async def _error_code(resp: aiohttp.ClientResponse) -> str:
 
 
 class SpoolyClient:
-    """Liest Konto, Spulen, Slots, Wartung und Statistik und ändert sie über die wenigen erlaubten Pfade."""
+    """Liest Konto, Spulen, Slots, Drucker, Aufträge, Wartung und Statistik und ändert sie über die wenigen erlaubten Pfade."""
 
     def __init__(self, session: aiohttp.ClientSession, token: str | TokenGetter, base_url: str) -> None:
         self._session = session
@@ -131,6 +135,8 @@ class SpoolyClient:
                     raise SpoolyAuthError(code)
                 if resp.status == 403 and code == "pro_expired":
                     raise SpoolyProExpiredError(code)
+                if resp.status == 403 and code == "pro_required":
+                    raise SpoolyProRequiredError(code)
                 if resp.status == 403 and code == "api_disabled":
                     raise SpoolyApiDisabledError(code)
                 if resp.status == 403 and code == "insufficient_scope":
@@ -149,19 +155,36 @@ class SpoolyClient:
     async def get_me(self) -> dict[str, Any]:
         return await self._get("/me")
 
-    async def get_spools(self) -> list[dict[str, Any]]:
-        """Holt alle aktiven Spulen, Seite für Seite, bis `total` erreicht ist."""
-        spools: dict[str, dict[str, Any]] = {}
+    async def _get_all(self, path: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+        """Holt alle Einträge einer Liste, Seite für Seite, bis `total` erreicht ist."""
+        found: dict[str, dict[str, Any]] = {}
         offset = 0
         while True:
-            page = await self._get("/spools", {"limit": PAGE_SIZE, "offset": offset})
+            page = await self._get(path, {**(params or {}), "limit": PAGE_SIZE, "offset": offset})
             items = page["items"]
             for item in items:
-                spools[item["id"]] = item
+                found[item["id"]] = item
             offset += len(items)
             # leere Seite beendet die Schleife auch dann, wenn total nicht stimmt
             if not items or offset >= page["total"]:
-                return list(spools.values())
+                return list(found.values())
+
+    async def get_spools(self) -> list[dict[str, Any]]:
+        """Holt alle aktiven Spulen."""
+        return await self._get_all("/spools")
+
+    async def get_printers(self) -> list[dict[str, Any]]:
+        return (await self._get("/printers"))["items"]
+
+    async def get_orders(self, status: str = "active") -> list[dict[str, Any]]:
+        return await self._get_all("/orders", {"status": status})
+
+    async def get_projects(self, status: str = "active") -> list[dict[str, Any]]:
+        return await self._get_all("/projects", {"status": status})
+
+    async def get_last_print(self) -> dict[str, Any] | None:
+        items = (await self._get("/prints", {"limit": 1}))["items"]
+        return items[0] if items else None
 
     async def get_slots(self) -> list[dict[str, Any]]:
         return (await self._get("/slots"))["items"]
