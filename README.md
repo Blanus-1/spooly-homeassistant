@@ -44,7 +44,7 @@ Zugangscode und Adresse bleiben in Home Assistant, Spooly bekommt sie nie. Spool
 
 Die Option „Drucker im Heimnetz mitlesen“ ist ab 0.8.0 standardmäßig an. Eine in den Optionen gespeicherte Wahl bleibt, wie sie ist.
 
-Geprüft ist der X1 Carbon, alle anderen Bambu-Modelle laufen als Beta. Bei einem Beta-Modell fragt Home Assistant, ob die nächsten drei Drucke als Mitschnitt an mich gehen dürfen (ohne Adresse und Zugangscode, nach 30 Tagen gelöscht). Einmal pro Stunde gehen kurze Betriebsdaten raus (Versionen, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehler und Zähler, nach 90 Tagen gelöscht). Abschalten in den Optionen unter „Betriebsdaten an Spooly senden“.
+Geprüft ist der X1 Carbon, alle anderen Bambu-Modelle laufen als Beta. Bei einem Beta-Modell fragt Home Assistant, ob die nächsten drei Drucke als Mitschnitt an mich gehen dürfen (ohne Adresse und Zugangscode, nach 30 Tagen gelöscht). Einmal pro Stunde gehen kurze Betriebsdaten raus (Versionen, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehler und Zähler, nach 90 Tagen gelöscht). Dazu zähle ich, ob Abrufe an Spooly scheitern (welcher Abruf, Fehlercode, Anzahl), nie Namen, Adressen oder Inhalte. Abschalten in den Optionen unter „Betriebsdaten an Spooly senden“.
 
 Grenzen:
 
@@ -167,7 +167,7 @@ Access code and address stay in Home Assistant, Spooly never gets them. Spooly o
 
 The option "Read printers on the home network" is on by default from 0.8.0. A choice saved in the options stays as it is.
 
-The X1 Carbon is tested, all other Bambu models run as beta. For a beta model Home Assistant asks whether the next three prints may go to me as a recording (without address and access code, deleted after 30 days). Once an hour short operating data is sent (versions, and per printer manufacturer, model, firmware, connection, errors and counters, deleted after 90 days). You can switch it off in the options under "Send operating data to Spooly".
+The X1 Carbon is tested, all other Bambu models run as beta. For a beta model Home Assistant asks whether the next three prints may go to me as a recording (without address and access code, deleted after 30 days). Once an hour short operating data is sent (versions, and per printer manufacturer, model, firmware, connection, errors and counters, deleted after 90 days). I also count when requests to Spooly fail (which request, error code, how often), never names, addresses or contents. You can switch it off in the options under "Send operating data to Spooly".
 
 Limitations:
 

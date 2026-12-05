@@ -375,7 +375,7 @@
           "operating_data": "Betriebsdaten an Spooly senden"
         },
         "data_description": {
-          "operating_data": "Versionen, Hersteller, Modell, Firmware, ob verbunden, Fehlerkürzel und Zähler. Nie Adresse, Zugangscode oder Dateinamen. Spooly löscht sie nach 90 Tagen."
+          "operating_data": "Versionen, Hersteller, Modell, Firmware, ob verbunden, Fehlerkürzel und Zähler. Gezählt wird auch, ob Abrufe an Spooly scheitern (Abruf, Fehlercode, Anzahl). Nie Namen, Adresse, Zugangscode oder Dateinamen. Spooly löscht sie nach 90 Tagen."
         }
       }
     },
