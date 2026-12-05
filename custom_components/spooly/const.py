@@ -57,7 +57,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.7.2"
+VERSION = "0.8.0b1"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 
@@ -66,6 +66,8 @@ OAUTH_CLIENT_ID = "spooly-home-assistant"
 OAUTH_SCOPE = "spooly.read spooly.write"
 
 UPDATE_INTERVAL = timedelta(minutes=5)
+# solange ein Drucker druckt, fragt die Integration die Drucker jede Minute ab (Spulen und Slots bleiben bei 5 Minuten)
+LIVE_INTERVAL = timedelta(minutes=1)
 # Konto, Wartung und Statistik ändern sich selten und kosten Spooly am meisten: nur stündlich und nach Aktionen
 SLOW_INTERVAL = timedelta(hours=1)
 

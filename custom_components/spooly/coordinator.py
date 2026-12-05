@@ -1,9 +1,9 @@
-"""Holt alle fünf Minuten Spulen und Slots, Konto, Wartung und Statistik stündlich und nach Aktionen."""
+"""Holt Drucker alle fünf Minuten (beim Drucken jede Minute), Spulen und Slots höchstens alle fünf Minuten, den Rest stündlich und nach Aktionen."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 import hashlib
 import logging
 from typing import Any
@@ -21,9 +21,10 @@ from .api import (
     SpoolyConnectionError,
     SpoolyError,
     SpoolyProExpiredError,
+    SpoolyProRequiredError,
     SpoolyRateLimitError,
 )
-from .const import DOMAIN, SLOW_INTERVAL, UPDATE_INTERVAL
+from .const import DOMAIN, LIVE_INTERVAL, SLOW_INTERVAL, UPDATE_INTERVAL
 from .lan_manager import LanManager
 from .lokal_abgleich import LocalSync
 
@@ -54,6 +55,14 @@ class SpoolyData:
     tasks: dict[str, dict[str, Any]] = field(default_factory=dict)
     maint_printers: dict[str, dict[str, Any]] = field(default_factory=dict)
     statistics: dict[str, Any] = field(default_factory=dict)
+    # Drucker je Kennung aus Spooly, dazu der letzte Druck
+    printers: dict[str, dict[str, Any]] = field(default_factory=dict)
+    last_print: dict[str, Any] | None = None
+    # offene Aufträge und aktive Projekte; None heißt "nie abgerufen" (Testphase), {} heißt "keine offen"
+    orders: dict[str, dict[str, Any]] | None = None
+    projects: dict[str, dict[str, Any]] | None = None
+    # Aufträge mit abgelaufener Frist, bei jedem Lauf neu gezählt: so ändert sich die Zahl auch ohne neue Abrufe
+    overdue: int = 0
 
     @property
     def free(self) -> bool:
@@ -71,13 +80,18 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
             config_entry=entry,
             name=DOMAIN,
             update_interval=UPDATE_INTERVAL,
+            # nur melden, wenn sich wirklich etwas geändert hat: im Minutentakt sonst unnötig viel Arbeit
+            always_update=False,
         )
         self.client = client
         self.local = LocalSync(hass, entry, client)
         self.lan = LanManager(hass, entry, client)
         self.hub_device_id = ""
         self._duplicate_slots: set[str] = set()
+        self._duplicate_printers: set[str] = set()
         self._full_at: datetime | None = None
+        # so lange warten Spulen und Slots schon auf den nächsten Abruf (gezählt in Takten, nicht in Uhrzeit)
+        self._spulen_wartezeit = timedelta(0)
 
     async def async_refresh_all(self) -> None:
         """Nach einer Aktion alles neu holen, auch Wartung und Statistik."""
@@ -109,27 +123,54 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
             ) from err
 
     async def _fetch(self) -> SpoolyData:
+        data = await self._fetch_data()
+        # solange ein Drucker druckt, jede Minute, sonst alle 5 Minuten (gilt ab dem nächsten Planen)
+        druckt = any(p.get("printing") is True for p in data.printers.values())
+        self.update_interval = LIVE_INTERVAL if druckt else UPDATE_INTERVAL
+        return replace(data, overdue=_overdue(data.orders))
+
+    async def _fetch_data(self) -> SpoolyData:
         now = dt_util.utcnow()
         old = self.data
         if old and not old.free and self._full_at and now - self._full_at < SLOW_INTERVAL:
             try:
-                spools = await self.client.get_spools()
-                slots = await self.client.get_slots()
+                data = replace(old, printers=self._index_printers(await self.client.get_printers()))
+                # der Takt kann schneller sein, Spulen und Slots holen wir trotzdem höchstens alle 5 Minuten
+                self._spulen_wartezeit += self.update_interval or UPDATE_INTERVAL
+                if self._spulen_wartezeit >= UPDATE_INTERVAL:
+                    spools = await self.client.get_spools()
+                    slots = await self.client.get_slots()
+                    data = replace(data, spools={s["id"]: s for s in spools}, slots=self._index_slots(slots))
+                    self._spulen_wartezeit = timedelta(0)
             except SpoolyProExpiredError:
                 pass  # Pro vorbei: /me entscheidet unten, ob das Konto jetzt frei ist
             else:
-                return replace(old, spools={s["id"]: s for s in spools}, slots=self._index_slots(slots))
+                return data
 
         me = await self.client.get_me()
         if me.get("account") == "free":
             # alles außer /me antwortet ohne Pro mit 403
             return SpoolyData(me=me)
+        printers = await self.client.get_printers()
         spools = await self.client.get_spools()
         slots = await self.client.get_slots()
         maintenance = await self.client.get_maintenance()
         today = dt_util.now()
         statistics = await self.client.get_statistics(today.year, today.month)
+        last_print = await self.client.get_last_print()
+        # Aufträge und Projekte nur mit echtem Pro, in der Testphase gibt es sie nicht
+        orders = projects = None
+        if me.get("account") == "pro":
+            orders, projects = (old.orders, old.projects) if old else (None, None)
+            try:
+                fresh_orders = await self.client.get_orders("active")
+                fresh_projects = await self.client.get_projects("active")
+                orders = {o["id"]: o for o in fresh_orders}
+                projects = {p["id"]: p for p in fresh_projects}
+            except SpoolyProRequiredError:
+                pass  # Spooly sieht das Konto anders: der alte Stand bleibt, nichts wird gelöscht
         self._full_at = now
+        self._spulen_wartezeit = timedelta(0)
         return SpoolyData(
             me=me,
             spools={s["id"]: s for s in spools},
@@ -137,7 +178,31 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
             tasks={t["id"]: t for t in maintenance["tasks"]},
             maint_printers={p["printer_id"]: p for p in maintenance["printers"]},
             statistics=statistics,
+            printers=self._index_printers(printers),
+            last_print=last_print,
+            orders=orders,
+            projects=projects,
         )
+
+    def _index_printers(self, printers: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        indexed: dict[str, dict[str, Any]] = {}
+        names: set[str] = set()
+        for item in printers:
+            name = item.get("name")
+            # zwei Drucker mit gleichem Namen teilen sich ein Gerät, der erste gewinnt (wie bei den Slots)
+            if name and name in names:
+                if item["printer_id"] not in self._duplicate_printers:
+                    self._duplicate_printers.add(item["printer_id"])
+                    _LOGGER.warning(
+                        "Printer %s appears more than once, only the first is shown. "
+                        "Give the printers different names in Spooly",
+                        name,
+                    )
+                continue
+            if name:
+                names.add(name)
+            indexed[item["printer_id"]] = item
+        return indexed
 
     def _index_slots(self, slots: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         indexed: dict[str, dict[str, Any]] = {}
@@ -156,3 +221,18 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
                 continue
             indexed[key] = item
         return indexed
+
+
+def _overdue(orders: dict[str, dict[str, Any]] | None) -> int:
+    """Wie viele offene Aufträge eine Frist haben, die schon vorbei ist."""
+    now = dt_util.utcnow()
+    return sum(1 for o in (orders or {}).values() if (d := parse_deadline(o)) and d < now)
+
+
+def parse_deadline(order: dict[str, Any]) -> datetime | None:
+    """Die Frist eines Auftrags mit Zeitzone, ohne Angabe gilt UTC."""
+    value = order.get("deadline")
+    parsed = dt_util.parse_datetime(value) if isinstance(value, str) else None
+    if parsed is not None and parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt_util.UTC)
+    return parsed
