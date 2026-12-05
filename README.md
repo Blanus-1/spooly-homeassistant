@@ -30,6 +30,36 @@ Zeigt deine Spulen und Slots aus [Spooly](https://spooly.eu) in Home Assistant a
 
 Neue Spulen und Slots erscheinen ohne Neustart. Archivierte oder gelöschte Spulen werden `nicht verfügbar`. Ihr Gerät kannst du dann in Home Assistant von Hand löschen.
 
+## Ereignisse
+
+Mit Spooly Pro (die Testphase zählt mit) meldet die Integration, was in Spooly passiert ist, als Ereignis in Home Assistant:
+
+- **Druck** am Drucker-Gerät: `Druck fertig`, `Druck fehlgeschlagen`, `Wartung fällig`.
+- **Spule** am Spulen-Gerät: `Spule niedrig`, `Spule leer`, `Spule kritisch feucht`.
+- **Frist** am Auftrags-Gerät: `Frist morgen` (nur mit echtem Pro).
+- **Filament** am Projekt-Gerät: `Filament fehlt` (nur mit echtem Pro).
+- **Ereignis** am Spooly-Gerät: alle acht.
+
+Die Ereignisse kommen im Takt der Integration (alle 5 Minuten, beim Drucken jede Minute). Das Ereignis trägt `id`, `created_at` und je nach Art zum Beispiel `print_name`, `grams`, `cost` oder `remaining_grams` als Attribute. Zusätzlich feuert jedes Ereignis auf dem Bus von Home Assistant als `spooly_event` mit `type`, `id`, `created_at`, `object`, `data` und `entry_id`. Dafür entstehen keine neuen Geräte: Gibt es das Gerät nicht oder ist es nicht verfügbar (zum Beispiel eine archivierte Spule), feuern nur die Entität am Spooly-Gerät und der Bus.
+
+Beispiel, eine Nachricht bei fertigem Druck:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: spooly_event
+    event_data:
+      type: print_finished
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ trigger.event.data.object.print_name }} ist fertig, {{ trigger.event.data.data.grams }} g"
+```
+
+Mit der Event-Entität geht es genauso: Trigger `state` auf `event.…_druck`, dazu die Bedingung `{{ trigger.to_state.attributes.event_type == 'print_finished' }}`.
+
+Ereignisse, die älter als eine Stunde sind, feuert die Integration nicht mehr, zum Beispiel nach einer langen Pause von Home Assistant. Sie merkt sich, wo sie war, und spielt nach einem Neustart nichts doppelt ab.
+
 ## Drucker im Heimnetz
 
 Die Integration liest Bambu-Lab-Drucker direkt im Heimnetz und meldet Spooly Druckstand, Materialplätze und Verbrauch. Dafür brauchst du weder ein Bambu-Konto noch Pro, ein gratis Spooly-Konto reicht.
@@ -109,7 +139,7 @@ tap_action:
 - **Drucker alle 5 Minuten, solange einer druckt jede Minute.** Spulen und Slots höchstens alle 5 Minuten, Wartung, Statistik, Konto, letzter Druck, Aufträge und Projekte stündlich, nicht in Echtzeit. Nach einem Dienst wird sofort alles neu abgerufen.
 - **Sensoren und Dienste brauchen Spooly Pro** (die Testphase zählt mit). Aufträge und Projekte gibt es nur mit echtem Pro, in der Testphase fehlen sie. Drucker im Heimnetz lesen geht ohne Pro. Läuft Pro ab, bleiben die Entitäten stehen und melden `nicht verfügbar`, bis Pro wieder aktiv ist.
 - **Gleicher Druckername:** Spooly liefert keine Drucker-ID. Zwei Drucker mit demselben Namen sind deshalb nicht zu trennen, es erscheint nur der erste Slot gleichen Namens (mit einer Warnung im Protokoll). Benenne die Drucker in Spooly unterschiedlich.
-- Pro Tag sind 10.000 Aufrufe erlaubt, die Integration braucht rund 1.000, bei Dauerdruck rund 2.200.
+- Pro Tag sind 10.000 Aufrufe erlaubt, die Integration braucht rund 1.300, bei Dauerdruck rund 3.700.
 
 ## Installation
 
@@ -152,6 +182,36 @@ Shows your spools and printer slots from [Spooly](https://spooly.eu) in Home Ass
 - **Calls today** (account diagnostic, disabled by default). Shows how much of the allowed API usage is spent.
 
 New spools and slots appear without a restart. Archived or deleted spools become `unavailable`, and you can then delete their device by hand.
+
+## Events
+
+With Spooly Pro (the trial counts) the integration reports what happened in Spooly as events in Home Assistant:
+
+- **Print** on the printer device: `Print finished`, `Print failed`, `Maintenance due`.
+- **Spool** on the spool device: `Spool low`, `Spool empty`, `Spool moisture critical`.
+- **Deadline** on the order device: `Order due tomorrow` (real Pro only).
+- **Filament** on the project device: `Filament missing` (real Pro only).
+- **Event** on the Spooly device: all eight.
+
+Events arrive on the integration's polling schedule (every 5 minutes, every minute while a printer is printing). An event carries `id`, `created_at` and, depending on its kind, for example `print_name`, `grams`, `cost` or `remaining_grams` as attributes. Every event also fires on the Home Assistant bus as `spooly_event` with `type`, `id`, `created_at`, `object`, `data` and `entry_id`. No new devices are created for this: if the device does not exist or is unavailable (for example an archived spool), only the entity on the Spooly device and the bus fire.
+
+Example, a message when a print finishes:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: spooly_event
+    event_data:
+      type: print_finished
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ trigger.event.data.object.print_name }} is done, {{ trigger.event.data.data.grams }} g"
+```
+
+The event entity works the same way: a `state` trigger on `event.…_print`, plus the condition `{{ trigger.to_state.attributes.event_type == 'print_finished' }}`.
+
+Events older than one hour are not fired, for example after a long pause of Home Assistant. The integration remembers where it was and does not replay anything after a restart.
 
 ## Printers on your network
 
@@ -232,7 +292,7 @@ tap_action:
 - **Printers every 5 minutes, every minute while one is printing.** Spools and slots at most every 5 minutes, maintenance, statistics, account, last print, orders and projects hourly, not real time. After a service call it fetches everything again right away.
 - **Sensors and services need Spooly Pro** (the trial counts). Orders and projects need real Pro, they are missing in the trial. Reading printers on your network works without Pro. If Pro expires, the entities stay and show `unavailable` until Pro is active again.
 - **Same printer name:** Spooly gives no printer id. Two printers with the same name cannot be told apart, only the first slot of that name is shown (with a warning in the log). Give your printers different names in Spooly.
-- The daily limit is 10,000 calls, the integration uses about 1,000, about 2,200 with a printer running all day.
+- The daily limit is 10,000 calls, the integration uses about 1,300, about 3,700 with a printer running all day.
 
 ## Installation
 
