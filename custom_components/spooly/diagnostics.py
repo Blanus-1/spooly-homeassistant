@@ -32,6 +32,8 @@ TO_REDACT = {
     "gcode_file",
     "subtask_name",
     "print_name",
+    "customer",
+    "name",
 }
 
 
@@ -42,6 +44,9 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: SpoolyC
         "me": async_redact_data(data.me, TO_REDACT),
         "spools": async_redact_data(list(data.spools.values()), TO_REDACT),
         "slots": async_redact_data(list(data.slots.values()), TO_REDACT),
+        "printers": async_redact_data(list(data.printers.values()), TO_REDACT),
+        "orders": async_redact_data(list((data.orders or {}).values()), TO_REDACT),
+        "projects": async_redact_data(list((data.projects or {}).values()), TO_REDACT),
         "local_bambu": async_redact_data(entry.runtime_data.local.diagnostics(), TO_REDACT),
         "lan": {sid: drucker.diagnostics() for sid, drucker in entry.runtime_data.lan.drucker.items()},
     }
