@@ -134,7 +134,7 @@
           },
           "data_description": {
             "host": "Von der Suche übernommen",
-            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen."
+            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen. Läuft der Drucker in Spooly über dein Bambu-Konto, kannst du das Feld leer lassen."
           }
         },
         "manual": {
@@ -148,7 +148,7 @@
           "data_description": {
             "host": "Zum Beispiel 192.168.1.57",
             "serial": "Du findest sie am Display des Druckers in den Geräte-Einstellungen oder auf dem Aufkleber am Drucker.",
-            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen."
+            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen. Läuft der Drucker in Spooly über dein Bambu-Konto, kannst du das Feld leer lassen."
           }
         },
         "result": {
@@ -173,7 +173,7 @@
             "access_code": "Zugangscode"
           },
           "data_description": {
-            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen."
+            "access_code": "Acht Zeichen. Du findest sie am Display des Druckers in den Netzwerk-Einstellungen. Läuft der Drucker in Spooly über dein Bambu-Konto, kannst du das Feld leer lassen."
           }
         },
         "klipper_pick": {
@@ -324,6 +324,7 @@
       },
       "error": {
         "wrong_code": "Zugangscode falsch. Prüf den Code am Display des Druckers und gib ihn noch einmal ein.",
+        "code_missing": "Gib den Zugangscode ein. Spooly konnte ihn für diesen Drucker nicht liefern. Du findest ihn am Display des Druckers in den Netzwerk-Einstellungen.",
         "cannot_reach": "Drucker nicht erreichbar. Unter dieser Adresse antwortet kein Drucker. Ist er eingeschaltet und im selben Netz wie Home Assistant?",
         "no_data": "Der Drucker ist erreichbar, meldet aber nichts. Liest gerade ein anderes Programm mit? Schließ es und versuch es noch einmal.",
         "klipper_no_data": "Der Drucker antwortet, aber nicht wie Moonraker. Stimmen Adresse und Port?",

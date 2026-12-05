@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+import voluptuous as vol
 
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -426,7 +427,7 @@ async def test_no_verified_models_says_all_beta(hass: HomeAssistant, aioclient_m
 
 
 async def test_entry_not_loaded(hass: HomeAssistant, netz) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY))
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), options={"local_bambu": False})
     entry.add_to_hass(hass)
     result = await start(hass, entry)
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "entry_not_loaded"
@@ -545,7 +546,7 @@ async def test_reconfigure_without_changes_still_restarts(hass: HomeAssistant, a
 
 
 async def test_reconfigure_entry_not_loaded(hass: HomeAssistant, netz) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), subentries_data=[printer_sub()])
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), subentries_data=[printer_sub()], options={"local_bambu": False})
     entry.add_to_hass(hass)
     result = await reconfigure(hass, entry, next(iter(entry.subentries)))
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "entry_not_loaded"
@@ -595,6 +596,213 @@ async def test_secrets_stay_out_of_results_and_log(
     ours = " ".join(r.getMessage() for r in caplog.records if r.name.startswith("custom_components"))
     for private in (CODE, "NEUESGEHEIMESZERTIFIKAT", BETA["ip"], GEPRUEFT["ip"], BETA["serial"], GEPRUEFT["serial"]):
         assert private not in ours
+
+
+# Bambu-Konto: den Zugangscode holt Spooly
+
+SERVER_CODE = "vonspooly1"
+
+
+def code_ist_pflicht(result) -> bool:
+    key = next(k for k in result["data_schema"].schema if str(k) == "access_code")
+    return isinstance(key, vol.Required)
+
+
+async def konto_bis_pick(hass, entry):
+    result = await start(hass, entry)
+    result = await configure(hass, result, {"vendor": "bambu"})
+    assert result["step_id"] == "pick"
+    return result
+
+
+async def konto_bis_manuell(hass, entry):
+    result = await start(hass, entry)
+    result = await configure(hass, result, {"vendor": "bambu"})
+    return await configure(hass, result, {"next_step_id": "manual"})
+
+
+async def test_cloud_code_comes_from_spooly_without_form(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz) -> None:
+    netz.suche.return_value = [GEPRUEFT]
+    entry, fake = await setup_lan(
+        hass, aioclient_mock, bambu_cloud=True, register_cloud=True, access_codes={GEPRUEFT["serial"]: SERVER_CODE}
+    )
+    result = await konto_bis_pick(hass, entry)
+    # kein Formular für den Code: direkt gelesen, direkt das Ergebnis
+    result = await configure(hass, result, {"printer": GEPRUEFT["serial"]})
+    assert result["step_id"] == "result"
+    netz.lesen.assert_called_once_with(GEPRUEFT["ip"], GEPRUEFT["serial"], SERVER_CODE)
+    assert fake.access_code_requests == [GEPRUEFT["serial"]]
+
+    result = await configure(hass, result, {"name": "Werkstatt"})
+    # die Antwort mit cloud: true ist ein normaler Erfolg
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["access_code"] == SERVER_CODE and result["data"]["host"] == GEPRUEFT["ip"]
+    assert result["data"]["cloud"] is True
+    assert len(fake.registered) == 1
+
+
+@pytest.mark.parametrize(
+    "attrs",
+    [
+        {"access_codes": {}},
+        {"access_code_error": (429, "rate_limited")},
+        {"access_code_error": (503, "not_ready")},
+        {"access_code_error": (403, "insufficient_scope")},
+    ],
+    ids=["unbekannt", "bremse", "nicht_bereit", "kein_recht"],
+)
+async def test_cloud_code_failure_shows_the_form(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz, attrs: dict
+) -> None:
+    netz.suche.return_value = [GEPRUEFT]
+    entry, fake = await setup_lan(
+        hass, aioclient_mock, bambu_cloud=True, **{"access_codes": {GEPRUEFT["serial"]: SERVER_CODE}, **attrs}
+    )
+    result = await konto_bis_pick(hass, entry)
+    result = await configure(hass, result, {"printer": GEPRUEFT["serial"]})
+    assert result["step_id"] == "details" and not result.get("errors")
+    assert suggested(result, "host") == GEPRUEFT["ip"]
+    netz.lesen.assert_not_called()
+    # mit Konto darf das Feld leer bleiben, ohne Code geht es dann aber nicht weiter
+    assert not code_ist_pflicht(result)
+    result = await configure(hass, result, {"host": GEPRUEFT["ip"]})
+    assert result["step_id"] == "details" and result["errors"] == {"access_code": "code_missing"}
+    result = await configure(hass, result, {"host": GEPRUEFT["ip"], "access_code": CODE})
+    assert result["step_id"] == "result"
+    netz.lesen.assert_called_once_with(GEPRUEFT["ip"], GEPRUEFT["serial"], CODE)
+
+
+async def test_cloud_wrong_server_code_shows_form_with_wrong_code(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    netz.suche.return_value = [GEPRUEFT]
+    netz.lesen.side_effect = CodeFalsch()
+    entry, _ = await setup_lan(hass, aioclient_mock, bambu_cloud=True, access_codes={GEPRUEFT["serial"]: SERVER_CODE})
+    result = await konto_bis_pick(hass, entry)
+    result = await configure(hass, result, {"printer": GEPRUEFT["serial"]})
+    assert result["step_id"] == "details" and result["errors"] == {"access_code": "wrong_code"}
+    assert suggested(result, "host") == GEPRUEFT["ip"] and suggested(result, "access_code") is None
+
+    netz.lesen.side_effect = None
+    result = await configure(hass, result, {"host": GEPRUEFT["ip"], "access_code": CODE})
+    assert result["step_id"] == "result"
+
+
+async def test_old_server_keeps_todays_flow_without_lookup(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    netz.suche.return_value = [GEPRUEFT]
+    # ein älterer Server meldet bambu.cloud nicht, dann fragt die Integration auch nie nach dem Code
+    entry, fake = await setup_lan(hass, aioclient_mock, access_codes={GEPRUEFT["serial"]: SERVER_CODE})
+    result = await konto_bis_pick(hass, entry)
+    result = await configure(hass, result, {"printer": GEPRUEFT["serial"]})
+    assert result["step_id"] == "details"
+    assert code_ist_pflicht(result)
+    assert fake.access_code_requests == []
+    netz.lesen.assert_not_called()
+    result = await configure(hass, result, {"host": GEPRUEFT["ip"], "access_code": CODE})
+    assert result["step_id"] == "result"
+    netz.lesen.assert_called_once_with(GEPRUEFT["ip"], GEPRUEFT["serial"], CODE)
+    assert fake.access_code_requests == []
+
+
+async def test_cloud_manual_entry_with_empty_code_asks_spooly(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    netz.suche.return_value = []
+    entry, fake = await setup_lan(hass, aioclient_mock, bambu_cloud=True, access_codes={S: SERVER_CODE})
+    result = await konto_bis_manuell(hass, entry)
+    assert result["step_id"] == "manual" and not code_ist_pflicht(result)
+
+    # Spooly kennt diese Seriennummer nicht: der Code wird verlangt
+    result = await configure(hass, result, {"host": "192.168.1.70", "serial": GEPRUEFT["serial"]})
+    assert result["step_id"] == "manual" and result["errors"] == {"access_code": "code_missing"}
+    netz.lesen.assert_not_called()
+
+    result = await configure(hass, result, {"host": "192.168.1.70", "serial": S})
+    assert result["step_id"] == "result"
+    netz.lesen.assert_called_once_with("192.168.1.70", S, SERVER_CODE)
+    assert fake.access_code_requests == [GEPRUEFT["serial"], S]
+    result = await configure(hass, result, {"name": "Keller"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY and result["data"]["access_code"] == SERVER_CODE
+
+
+async def test_cloud_manual_entry_with_typed_code_does_not_ask_spooly(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    netz.suche.return_value = []
+    entry, fake = await setup_lan(hass, aioclient_mock, bambu_cloud=True, access_codes={S: SERVER_CODE})
+    result = await konto_bis_manuell(hass, entry)
+    result = await configure(hass, result, {"host": "192.168.1.70", "serial": S, "access_code": CODE})
+    netz.lesen.assert_called_once_with("192.168.1.70", S, CODE)
+    assert fake.access_code_requests == []
+
+
+async def test_cloud_reconfigure_with_empty_code_asks_spooly(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    entry, fake = await setup_lan(
+        hass, aioclient_mock, subs=[printer_sub()], bambu_cloud=True, access_codes={S: SERVER_CODE}
+    )
+    sub_id = next(iter(entry.subentries))
+    result = await reconfigure(hass, entry, sub_id)
+    assert result["step_id"] == "reconfigure" and not code_ist_pflicht(result)
+    result = await configure(hass, result, {"host": "192.168.1.99"})
+    await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    netz.lesen.assert_called_once_with("192.168.1.99", S, SERVER_CODE)
+    assert entry.subentries[sub_id].data["access_code"] == SERVER_CODE
+    assert fake.access_code_requests == [S]
+
+
+async def test_reconfigure_without_cloud_still_needs_the_code(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    entry, _ = await setup_lan(hass, aioclient_mock, subs=[printer_sub()])
+    result = await reconfigure(hass, entry, next(iter(entry.subentries)))
+    assert code_ist_pflicht(result)
+
+
+async def test_cloud_active_conflict_stays_already_connected(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    # Schalter am Server aus: der Code kommt zwar, die Anmeldung wird aber weiter mit 409 abgelehnt
+    netz.suche.return_value = [GEPRUEFT]
+    entry, _ = await setup_lan(
+        hass,
+        aioclient_mock,
+        bambu_cloud=True,
+        access_codes={GEPRUEFT["serial"]: SERVER_CODE},
+        register_error=(409, "cloud_active"),
+    )
+    result = await konto_bis_pick(hass, entry)
+    result = await configure(hass, result, {"printer": GEPRUEFT["serial"]})
+    result = await configure(hass, result, {"name": "Werkstatt"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "cloud_active"
+    assert not entry.subentries
+
+
+async def test_server_code_stays_out_of_results_and_log(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    netz.suche.return_value = [GEPRUEFT]
+    results: list = []
+    entry, fake = await setup_lan(
+        hass, aioclient_mock, bambu_cloud=True, register_cloud=True, access_codes={GEPRUEFT["serial"]: SERVER_CODE}
+    )
+    result = await start(hass, entry, log=results)
+    result = await configure(hass, result, {"vendor": "bambu"}, results)
+    result = await configure(hass, result, {"printer": GEPRUEFT["serial"]}, results)
+    result = await configure(hass, result, {"name": "Werkstatt"}, results)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    for res in results:
+        text = json.dumps({k: res.get(k) for k in ("description_placeholders", "errors", "reason", "title")}, default=str)
+        assert SERVER_CODE not in text
+    for body in fake.registered:
+        assert SERVER_CODE not in json.dumps(body)
+    ours = " ".join(r.getMessage() for r in caplog.records if r.name.startswith("custom_components"))
+    assert SERVER_CODE not in ours
 
 
 # Texte

@@ -27,6 +27,7 @@ from .api import (
 from .const import (
     CONF_ACCESS_CODE,
     CONF_CERTS,
+    CONF_CLOUD,
     CONF_HOST,
     CONF_MODEL,
     CONF_PRINTER,
@@ -54,10 +55,22 @@ from .lokal.tls import aufloesen
 _LOGGER = logging.getLogger(__name__)
 
 
-async def anmelden(client: SpoolyClient, serial: str, name: str, model: str | None, firmware: str | None) -> str | None:
-    """Meldet den Drucker bei Spooly an. None bei Erfolg, sonst der Grund für Fehler oder Abbruch."""
+async def anmelden(
+    client: SpoolyClient,
+    serial: str,
+    name: str,
+    model: str | None,
+    firmware: str | None,
+    antwort: dict[str, Any] | None = None,
+) -> str | None:
+    """Meldet den Drucker bei Spooly an. None bei Erfolg, sonst der Grund für Fehler oder Abbruch.
+
+    Die Antwort von Spooly landet bei Bedarf in `antwort` (zum Beispiel `cloud`).
+    """
     try:
-        await client.register_bambu_printer(serial, name, model, firmware)
+        gemeldet = await client.register_bambu_printer(serial, name, model, firmware)
+        if antwort is not None and isinstance(gemeldet, dict):
+            antwort.update(gemeldet)
     except SpoolyApiDisabledError:
         return "not_enabled"
     except SpoolyScopeError:
@@ -98,6 +111,9 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         self._model: str | None = None
         self._name = ""
         self._record = False
+        # Spooly kennt Drucker am Bambu-Konto und gibt ihren Zugangscode heraus (ältere Server nicht)
+        self._cloud = False
+        self._antwort: dict[str, Any] = {}
 
     @property
     def _client(self) -> SpoolyClient:
@@ -158,6 +174,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         ]
         if not an:
             return self.async_abort(reason="not_enabled")
+        self._cloud = (vendors.get(VENDOR_BAMBU) or {}).get("cloud") is True
         modelle = {v: [m for m in (vendors[v].get("verified_models") or []) if isinstance(m, str)] for v in an}
         self._verified = modelle.get(VENDOR_BAMBU, [])
         self._verified_klipper = tuple(modelle.get(VENDOR_KLIPPER, []))
@@ -209,6 +226,12 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             self._fund = next((f for f in self._treffer if f["serial"] == user_input[CONF_PRINTER]), None)
             if self._fund is None:
                 return await self.async_step_manual()
+            if self._cloud:
+                # Drucker am Bambu-Konto: Code von Spooly holen und gleich lesen, sonst das Formular
+                # shortcut: die Adresse aus der Suche gilt ungeprüft wie beim Eintippen (siehe einmal_lesen), bei Bedarf die Seriennummer im Zertifikat prüfen
+                self._host, self._serial, self._formular = self._fund["ip"], self._fund["serial"], "details"
+                if await self._code_holen() and await self._host_aufloesen(self._host):
+                    return await self.async_step_check()
             return await self.async_step_details()
         optionen = []
         for fund in self._treffer:
@@ -246,6 +269,15 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             return False
         return True
 
+    async def _code_holen(self) -> bool:
+        """Holt den Zugangscode bei Spooly. False, wenn Spooly ihn nicht liefert (kein Konto, nicht bereit, alter Server)."""
+        try:
+            self._code = await self._client.get_bambu_access_code(self._serial)
+        except SpoolyError as err:
+            _LOGGER.debug("Spooly gave no access code (%s)", type(err).__name__)
+            return False
+        return True
+
     async def _angaben(self, schritt: str, user_input: dict[str, Any] | None) -> SubentryFlowResult:
         manuell = schritt == "manual"
         self._formular = schritt
@@ -261,8 +293,11 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             elif not await self._host_aufloesen(host):
                 fehler[CONF_HOST] = "invalid_host"
             else:
-                self._code = user_input[CONF_ACCESS_CODE].strip()
-                return await self.async_step_check()
+                self._code = user_input.get(CONF_ACCESS_CODE, "").strip()
+                # leer heißt bei Spooly nachfragen, wenn der Drucker am Bambu-Konto laufen kann
+                if self._code or (self._cloud and await self._code_holen()):
+                    return await self.async_step_check()
+                fehler[CONF_ACCESS_CODE] = "code_missing"
         else:
             fehler, self._fehler = self._fehler, {}
             if not self._host and self._fund:
@@ -270,7 +305,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         felder: dict[Any, Any] = {vol.Required(CONF_HOST): str}
         if manuell:
             felder[vol.Required(CONF_SERIAL)] = str
-        felder[vol.Required(CONF_ACCESS_CODE)] = PASSWORD
+        felder[vol.Optional(CONF_ACCESS_CODE) if self._cloud else vol.Required(CONF_ACCESS_CODE)] = PASSWORD
         return self.async_show_form(
             step_id=schritt,
             data_schema=self.add_suggested_values_to_schema(
@@ -384,7 +419,10 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
     # Anmelden bei Spooly
 
     async def _anmelden(self, schritt: str) -> SubentryFlowResult:
-        fehler = await anmelden(self._client, self._serial, self._name, self._model, self._info["firmware"])
+        self._antwort = {}
+        fehler = await anmelden(
+            self._client, self._serial, self._name, self._model, self._info["firmware"], self._antwort
+        )
         if fehler == "cannot_connect":
             # der Nutzer darf es im selben Formular noch einmal versuchen
             zeige = self._zeige_ergebnis if schritt == "result" else self._zeige_mitschnitt
@@ -403,6 +441,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
                 CONF_MODEL: self._model,
                 CONF_CERTS: self._lesung["certs"],
                 CONF_RECORD_PRINTS: RECORD_PRINTS if self._record else 0,
+                **({CONF_CLOUD: True} if self._antwort.get("cloud") is True else {}),
             },
             unique_id=self._serial,
             description_placeholders={"name": self._name},
@@ -426,18 +465,31 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         if user_input is not None:
             self._host = user_input[CONF_HOST].strip()
             if await self._host_aufloesen(self._host):
-                self._code = user_input[CONF_ACCESS_CODE].strip()
-                return await self.async_step_check()
-            fehler[CONF_HOST] = "invalid_host"
+                self._code = user_input.get(CONF_ACCESS_CODE, "").strip()
+                if self._code or (self._cloud and await self._code_holen()):
+                    return await self.async_step_check()
+                fehler[CONF_ACCESS_CODE] = "code_missing"
+            else:
+                fehler[CONF_HOST] = "invalid_host"
         else:
             fehler, self._fehler = self._fehler, {}
             self._host = self._host or sub.data[CONF_HOST]
-        schema = vol.Schema({vol.Required(CONF_HOST): str, vol.Required(CONF_ACCESS_CODE): PASSWORD})
+            await self._cloud_fragen()
+        code = vol.Optional(CONF_ACCESS_CODE) if self._cloud else vol.Required(CONF_ACCESS_CODE)
+        schema = vol.Schema({vol.Required(CONF_HOST): str, code: PASSWORD})
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(schema, {CONF_HOST: self._host}),
             errors=fehler,
         )
+
+    async def _cloud_fragen(self) -> None:
+        """Neu verbinden startet ohne Herstellerwahl: dann fragt der Ablauf die Fähigkeiten selbst."""
+        try:
+            vendors = (await self._client.get_lan_capabilities()).get("vendors") or {}
+        except SpoolyError:
+            return
+        self._cloud = (vendors.get(VENDOR_BAMBU) or {}).get("cloud") is True
 
     async def async_step_update(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         entry, sub = self._get_entry(), self._get_reconfigure_subentry()

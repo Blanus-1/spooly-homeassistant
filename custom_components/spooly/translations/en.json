@@ -134,7 +134,7 @@
           },
           "data_description": {
             "host": "Taken over from the search",
-            "access_code": "Eight characters. You find it on the printer's display in the network settings."
+            "access_code": "Eight characters. You find it on the printer's display in the network settings. If the printer runs through your Bambu account in Spooly, you can leave this empty."
           }
         },
         "manual": {
@@ -148,7 +148,7 @@
           "data_description": {
             "host": "For example 192.168.1.57",
             "serial": "You find it on the printer's display in the device settings or on the sticker on the printer.",
-            "access_code": "Eight characters. You find it on the printer's display in the network settings."
+            "access_code": "Eight characters. You find it on the printer's display in the network settings. If the printer runs through your Bambu account in Spooly, you can leave this empty."
           }
         },
         "result": {
@@ -173,7 +173,7 @@
             "access_code": "Access code"
           },
           "data_description": {
-            "access_code": "Eight characters. You find it on the printer's display in the network settings."
+            "access_code": "Eight characters. You find it on the printer's display in the network settings. If the printer runs through your Bambu account in Spooly, you can leave this empty."
           }
         },
         "klipper_pick": {
@@ -324,6 +324,7 @@
       },
       "error": {
         "wrong_code": "Access code wrong. Check the code on the printer's display and enter it again.",
+        "code_missing": "Enter the access code. Spooly could not provide it for this printer. You find it on the printer's display in the network settings.",
         "cannot_reach": "Printer not reachable. No printer answers at this address. Is it switched on and in the same network as Home Assistant?",
         "no_data": "The printer is reachable but reports nothing. Is another program reading it? Close that program, then try again.",
         "klipper_no_data": "The printer answers, but not like Moonraker. Are address and port correct?",

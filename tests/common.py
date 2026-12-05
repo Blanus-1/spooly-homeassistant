@@ -232,6 +232,12 @@ class FakeSpooly:
         self.capabilities: dict[str, Any] = {"vendors": {"bambu": {"enabled": True, "verified_models": ["X1C", "P1S"]}}}
         self.registered: list[dict[str, Any]] = []
         self.removed: list[str] = []
+        # Bambu-Konto: die Fähigkeit bambu.cloud, der Zugangscode je Seriennummer und die Antwort beim Anmelden
+        self.bambu_cloud = False
+        self.access_codes: dict[str, str] = {}
+        self.access_code_requests: list[str] = []
+        self.access_code_error: tuple[int, str] | None = None
+        self.register_cloud = False
         # Klipper-Drucker: Anmeldungen, Abmeldungen und Bodys je Schlüssel (Fehler gelten wie bei Bambu)
         self.klipper_registered: list[dict[str, Any]] = []
         self.klipper_removed: list[str] = []
@@ -403,14 +409,24 @@ class FakeSpooly:
 
         parts = path.strip("/").split("/")
         if method == "GET" and path == "/lan/capabilities":
-            return ok(self.capabilities)
+            if not self.bambu_cloud:
+                return ok(self.capabilities)
+            bambu = {**self.capabilities["vendors"]["bambu"], "cloud": True}
+            return ok({**self.capabilities, "vendors": {**self.capabilities["vendors"], "bambu": bambu}})
+        if method == "GET" and parts[:3] == ["lan", "bambu", "printers"] and parts[4:] == ["access-code"]:
+            self.access_code_requests.append(parts[3])
+            if self.access_code_error:
+                return fail(*self.access_code_error, headers={"Retry-After": "30"} if self.access_code_error[0] in (429, 503) else None)
+            if parts[3] not in self.access_codes:
+                return fail(404, "not_found")
+            return ok({"access_code": self.access_codes[parts[3]]})
         if method == "POST" and path == "/lan/bambu/printers":
             if not isinstance(data, dict) or set(data) != ANMELDEN_KEYS:
                 return fail(422, "invalid_input")
             self.registered.append(data)
             if self.register_error:
                 return fail(*self.register_error)
-            return ok({"printer_id": "prn-lan-1", "status": "neu"})
+            return ok({"printer_id": "prn-lan-1", "status": "neu", **({"cloud": True} if self.register_cloud else {})})
         if method == "DELETE" and parts[:3] == ["lan", "bambu", "printers"] and len(parts) == 4:
             self.removed.append(parts[3])
             if self.delete_error:
@@ -535,7 +551,7 @@ async def setup_lan(
         domain="spooly",
         data=entry_data(),
         unique_id=key_id(KEY),
-        options=options or {},
+        options={"local_bambu": False} if options is None else options,
         subentries_data=subs or [],
     )
     entry.add_to_hass(hass)

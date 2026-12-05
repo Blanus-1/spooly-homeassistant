@@ -254,6 +254,13 @@ class SpoolyClient:
         body = {"serial": serial, "name": name, "model": model, "firmware": firmware}
         return await self._request("POST", "/lan/bambu/printers", body=body)
 
+    async def get_bambu_access_code(self, serial: str) -> str:
+        """Der Zugangscode eines Druckers am Bambu-Konto, nur bei Spooly bekannt, wenn es das Konto kennt."""
+        code = (await self._get(f"/lan/bambu/printers/{quote(serial, safe='')}/access-code")).get("access_code")
+        if not isinstance(code, str) or not code:
+            raise SpoolyError("no access code")
+        return code
+
     async def remove_bambu_printer(self, serial: str) -> None:
         await self._request("DELETE", f"/lan/bambu/printers/{quote(serial, safe='')}")
 
