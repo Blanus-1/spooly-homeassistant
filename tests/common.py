@@ -93,6 +93,76 @@ def make_printer(printer_id: str = "prn-1", name: str | None = "Bambu X1C", **ex
     return printer
 
 
+def make_live(printer_id: str = "prn-1", name: str | None = "Bambu X1C", **extra: Any) -> dict[str, Any]:
+    """Ein Drucker aus /printers (Live-Stand), nicht zu verwechseln mit dem aus /maintenance."""
+    printer = {
+        "printer_id": printer_id,
+        "name": name,
+        "vendor": "bambu",
+        "model": "X1C",
+        "state": "online",
+        "printing": False,
+        "progress_percent": None,
+        "remaining_minutes": None,
+        "layer": None,
+        "total_layers": None,
+        "active_spool": None,
+        "live_at": None,
+        "units": [],
+    }
+    printer.update(extra)
+    return printer
+
+
+def make_unit(unit: str = "AMS 1", **extra: Any) -> dict[str, Any]:
+    item = {
+        "unit": unit,
+        "humidity_percent": None,
+        "humidity_level": 4,
+        "temperature_c": 24.5,
+        "measured_at": "2026-12-05T10:00:00Z",
+    }
+    item.update(extra)
+    return item
+
+
+def make_order(n: int = 1, **extra: Any) -> dict[str, Any]:
+    order = {
+        "id": f"order-{n}",
+        "name": f"Auftrag {n}",
+        "customer": "Kundin Meier",
+        "status": "active",
+        "deadline": "2099-01-01T12:00:00+00:00",
+        "budget": 80.0,
+        "selling_price": 60.0,
+        "self_cost": 12.5,
+        "price": 60.0,
+        "profit": 47.5,
+        "progress_percent": 40,
+        "project_id": f"proj-{n}",
+        "created_at": "2026-11-01T09:00:00+00:00",
+    }
+    order.update(extra)
+    return order
+
+
+def make_project(n: int = 1, **extra: Any) -> dict[str, Any]:
+    project = {
+        "id": f"proj-{n}",
+        "name": f"Projekt {n}",
+        "status": "printing",
+        "prints_done": 2,
+        "prints_total": 5,
+        "progress_percent": 40,
+        "remaining_minutes": 300,
+        "remaining_grams": 120.0,
+        "filament_missing": False,
+        "deadline": "2099-12-31",
+    }
+    project.update(extra)
+    return project
+
+
 def make_task(task_id: str = "task-1", printer_id: str = "prn-1", **extra: Any) -> dict[str, Any]:
     task = {
         "id": task_id,
@@ -126,7 +196,7 @@ def make_slot(
 
 
 class FakeSpooly:
-    """Beantwortet /me, /spools, /slots, /locations, /maintenance und /statistics aus dem Speicher und nimmt Änderungen an.
+    """Beantwortet /me, /spools, /slots, /printers, /orders, /projects, /prints, /locations, /maintenance und /statistics aus dem Speicher und nimmt Änderungen an.
 
     Fehler lassen sich einschalten: `fail` für alle Pfade, `fail_write` nur für ändernde Aufrufe.
     """
@@ -146,6 +216,10 @@ class FakeSpooly:
         }
         # Konto ohne Pro: /me meldet "free", alles außer /me und /lan/ antwortet mit 403 pro_expired
         self.free = False
+        # überschreibt die Kontoart in /me (pro, trial); Aufträge und Projekte gibt es nur mit "pro", sonst 403 pro_required
+        self.account: str | None = None
+        # erzwingt 403 pro_required für Aufträge und Projekte, auch bei einem Pro-Konto
+        self.pro_required = False
         # lokale Bambu-Drucke: Antwort von /lan/bambu/jobs (mit codes=true kommen die Zugangscodes), Fehler nur für /lan/
         self.lan: dict[str, Any] = {"drucker": [], "jobs": [], "hinweis": None}
         self.lan_error: tuple[int, str] | None = None
@@ -184,6 +258,13 @@ class FakeSpooly:
         self.spools: list[dict[str, Any]] = [make_spool(1)]
         self.archived: list[dict[str, Any]] = []
         self.slots: list[dict[str, Any]] = []
+        self.printers: list[dict[str, Any]] = []
+        self.orders: list[dict[str, Any]] = []
+        self.projects: list[dict[str, Any]] = []
+        self.prints: list[dict[str, Any]] = []
+        # Abfragen von /orders und /projects: der Wert von status
+        self.order_queries: list[str] = []
+        self.project_queries: list[str] = []
         self.maint_printers: list[dict[str, Any]] = []
         self.tasks: list[dict[str, Any]] = []
         self.statistics: dict[str, Any] = {
@@ -257,13 +338,26 @@ class FakeSpooly:
         if method != "GET":
             return self._write(method, url, path, data)
         if path == "/me":
-            body = {**self.me, "account": "free"} if self.free else self.me
+            body = {**self.me, "account": "free"} if self.free else {**self.me, **({"account": self.account} if self.account else {})}
         elif path == "/lan/bambu/jobs":
             self.lan_queries.append(dict(url.query))
             codes = url.query.get("codes") == "true"
             body = {**self.lan, "drucker": [{**p, **({} if codes else {"zugangscode": None})} for p in self.lan["drucker"]]}
         elif path == "/slots":
             body = {"items": self.slots}
+        elif path == "/printers":
+            body = {"items": self.printers}
+        elif path == "/prints":
+            limit = int(url.query["limit"])
+            body = {"items": self.prints[:limit], "total": len(self.prints), "limit": limit, "offset": 0}
+        elif path in ("/orders", "/projects"):
+            if self.pro_required or (self.account or self.me["account"]) != "pro":
+                body = {"detail": {"code": "pro_required", "message": "Fehler"}}
+                return AiohttpClientMockResponse(method, url, status=403, json=body)
+            (self.order_queries if path == "/orders" else self.project_queries).append(url.query["status"])
+            items = self.orders if path == "/orders" else self.projects
+            limit, offset = int(url.query["limit"]), int(url.query["offset"])
+            body = {"items": items[offset : offset + limit], "total": len(items), "limit": limit, "offset": offset}
         elif path == "/maintenance":
             body = {
                 "printers": self.maint_printers,

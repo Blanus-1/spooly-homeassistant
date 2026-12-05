@@ -223,7 +223,7 @@ async def test_diagnostics_have_no_maintenance(
 ) -> None:
     entry, _ = await setup_maintenance(hass, aioclient_mock)
     result = await get_diagnostics_for_config_entry(hass, hass_client, entry)
-    assert set(result) == {"entry", "me", "spools", "slots", "local_bambu", "lan"}
+    assert set(result) == {"entry", "me", "spools", "slots", "printers", "orders", "projects", "local_bambu", "lan"}
     assert "Düse" not in json.dumps(result, ensure_ascii=False)
 
 
@@ -333,10 +333,14 @@ async def test_wrong_task_target(hass: HomeAssistant, aioclient_mock: AiohttpCli
 def test_translation_keys_exist() -> None:
     """Jeder translation_key in Entitäten, Geräten und Auswahlfeldern hat einen Text."""
     strings = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
-    for platform in ("sensor", "binary_sensor"):
-        source = (COMPONENT / f"{platform}.py").read_text(encoding="utf-8")
-        for key in re.findall(r'_attr_translation_key = "(\w+)"', source):
-            assert key in strings["entity"][platform], key
+    for platform, files in (
+        ("sensor", ("sensor", "sensor_drucker", "sensor_auftraege")),
+        ("binary_sensor", ("binary_sensor",)),
+    ):
+        for name in files:
+            source = (COMPONENT / f"{name}.py").read_text(encoding="utf-8")
+            for key in re.findall(r'_attr_translation_key = "(\w+)"', source):
+                assert key in strings["entity"][platform], key
     for key in re.findall(r'\["translation_key"\] = "(\w+)"', (COMPONENT / "entity.py").read_text(encoding="utf-8")):
         assert key in strings["device"], key
     for key in re.findall(r"translation_key: (\w+)", (COMPONENT / "services.yaml").read_text(encoding="utf-8")):
