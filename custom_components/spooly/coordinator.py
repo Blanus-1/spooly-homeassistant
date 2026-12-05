@@ -11,6 +11,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -25,13 +26,20 @@ from .api import (
     SpoolyProRequiredError,
     SpoolyRateLimitError,
 )
-from .const import DOMAIN, LIVE_INTERVAL, SLOW_INTERVAL, UPDATE_INTERVAL
+from .const import DOMAIN, EVENT_MAX_AGE, EVENT_MAX_PAGES, LIVE_INTERVAL, SLOW_INTERVAL, UPDATE_INTERVAL
 from .lan_manager import LanManager
 from .lokal_abgleich import LocalSync
 
 _LOGGER = logging.getLogger(__name__)
 
 type SpoolyConfigEntry = ConfigEntry[SpoolyCoordinator]
+
+# so heißen die Ereignisse auf dem Bus von Home Assistant
+EVENT_BUS = "spooly_event"
+
+
+def events_store(hass: HomeAssistant, entry: ConfigEntry) -> Store:
+    return Store(hass, 1, f"spooly.{entry.entry_id}.ereignisse")
 
 
 def _short_hash(text: str) -> str:
@@ -64,6 +72,8 @@ class SpoolyData:
     projects: dict[str, dict[str, Any]] | None = None
     # Aufträge mit abgelaufener Frist, bei jedem Lauf neu gezählt: so ändert sich die Zahl auch ohne neue Abrufe
     overdue: int = 0
+    # Ereignisse dieses Takts (jedes Mal neu, nie aus dem Takt davor übernommen)
+    events: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def free(self) -> bool:
@@ -93,6 +103,11 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
         self._full_at: datetime | None = None
         # so lange warten Spulen und Slots schon auf den nächsten Abruf (gezählt in Takten, nicht in Uhrzeit)
         self._spulen_wartezeit = timedelta(0)
+        # Cursor der Ereignisse, dauerhaft gespeichert; None heißt "noch nie gefragt"
+        self._events_store = events_store(hass, entry)
+        self._events_loaded = False
+        self.events_cursor: int | None = None
+        self.events_fired = 0
 
     async def async_refresh_all(self) -> None:
         """Nach einer Aktion alles neu holen, auch Wartung und Statistik."""
@@ -128,7 +143,61 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
         # solange ein Drucker druckt, jede Minute, sonst alle 5 Minuten (gilt ab dem nächsten Planen)
         druckt = any(p.get("printing") is True for p in data.printers.values())
         self.update_interval = LIVE_INTERVAL if druckt else UPDATE_INTERVAL
-        return replace(data, overdue=_overdue(data.orders))
+        events = [] if data.free else await self._fetch_events()
+        return replace(data, overdue=_overdue(data.orders), events=events)
+
+    async def _fetch_events(self) -> list[dict[str, Any]]:
+        """Neue Ereignisse seit dem gespeicherten Cursor, die frisch genug zum Feuern sind.
+
+        Auf den Bus geht jedes gleich hier, der Cursor rückt erst danach vor und wird gespeichert:
+        ein Neustart spielt so nichts doppelt ab und verliert nichts. Ältere als eine Stunde
+        (Home Assistant war lange aus) feuern nicht, der Cursor geht trotzdem weiter.
+        """
+        if not self._events_loaded:
+            stored = await self._events_store.async_load()
+            cursor = stored.get("cursor") if isinstance(stored, dict) else None
+            self.events_cursor = cursor if isinstance(cursor, int) else None
+            self._events_loaded = True
+        fired: list[dict[str, Any]] = []
+        for _ in range(EVENT_MAX_PAGES):
+            try:
+                page = await self.client.get_events(self.events_cursor)
+            except (SpoolyProRequiredError, SpoolyHttpError):
+                break  # kein Pro, älterer Server (404) oder Fehler: der Rest läuft trotzdem, der Cursor bleibt
+            except SpoolyError:
+                if not fired:
+                    raise
+                break  # was schon gefeuert ist, bleibt gültig
+            # beim ersten Start nur den Stand merken, nichts nachspielen
+            items = (page.get("items") or []) if self.events_cursor is not None else []
+            now = dt_util.utcnow()
+            for event in items:
+                if not isinstance(event, dict) or not isinstance(event.get("type"), str) or not isinstance(event.get("id"), int):
+                    continue
+                if _fresh(event, now):
+                    self._fire(event)
+                    fired.append(event)
+            cursor = page.get("cursor")
+            if isinstance(cursor, int) and cursor != self.events_cursor:
+                self.events_cursor = cursor
+                await self._events_store.async_save({"cursor": cursor})
+            if not page.get("more") or self.events_cursor is None:
+                break
+        return fired
+
+    def _fire(self, event: dict[str, Any]) -> None:
+        self.events_fired += 1
+        self.hass.bus.async_fire(
+            EVENT_BUS,
+            {
+                "type": event["type"],
+                "id": event["id"],
+                "created_at": event.get("created_at"),
+                "object": event.get("object") or {},
+                "data": event.get("data") or {},
+                "entry_id": self.config_entry.entry_id,
+            },
+        )
 
     async def _fetch_data(self) -> SpoolyData:
         now = dt_util.utcnow()
@@ -226,6 +295,17 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
                 continue
             indexed[key] = item
         return indexed
+
+
+def _fresh(event: dict[str, Any], now: datetime) -> bool:
+    """Nicht älter als EVENT_MAX_AGE; ohne lesbare Zeit gilt das Ereignis als frisch."""
+    value = event.get("created_at")
+    created = dt_util.parse_datetime(value) if isinstance(value, str) else None
+    if created is None:
+        return True
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=dt_util.UTC)
+    return now - created <= EVENT_MAX_AGE
 
 
 def _overdue(orders: dict[str, dict[str, Any]] | None) -> int:

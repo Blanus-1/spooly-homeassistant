@@ -49,5 +49,6 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: SpoolyC
         "projects": async_redact_data(list((data.projects or {}).values()), TO_REDACT),
         "local_bambu": async_redact_data(entry.runtime_data.local.diagnostics(), TO_REDACT),
         "request_errors": entry.runtime_data.client.fehler_liste(),
+        "events": {"cursor": entry.runtime_data.events_cursor, "fired": entry.runtime_data.events_fired},
         "lan": {sid: drucker.diagnostics() for sid, drucker in entry.runtime_data.lan.drucker.items()},
     }

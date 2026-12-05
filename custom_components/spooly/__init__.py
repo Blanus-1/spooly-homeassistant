@@ -22,7 +22,7 @@ from .api import SpoolyClient
 from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, SIGNAL_DRUCKENDE, UPDATE_INTERVAL
 
 DRUCKENDE_ABGLEICH_S = (15, 90)
-from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
+from .coordinator import SpoolyConfigEntry, SpoolyCoordinator, events_store
 from .entity import device_ids, hub_fields
 from .lan_manager import async_remove_lan
 from .oauth import SpoolyImplementation, origin, token_getter
@@ -31,7 +31,7 @@ from .services import async_register_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -101,6 +101,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> b
 
 async def async_remove_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> None:
     await async_remove_lan(hass, entry)
+    await events_store(hass, entry).async_remove()
 
 
 async def async_remove_config_entry_device(

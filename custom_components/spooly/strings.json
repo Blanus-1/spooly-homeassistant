@@ -556,6 +556,69 @@
       "filament_missing": {
         "name": "Filament missing"
       }
+    },
+    "event": {
+      "event_print": {
+        "name": "Print",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "print_finished": "Print finished",
+              "print_failed": "Print failed",
+              "maintenance_due": "Maintenance due"
+            }
+          }
+        }
+      },
+      "event_spool": {
+        "name": "Spool",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "spool_low": "Spool low",
+              "spool_empty": "Spool empty",
+              "spool_moisture_critical": "Spool moisture critical"
+            }
+          }
+        }
+      },
+      "event_deadline": {
+        "name": "Deadline",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "order_due_tomorrow": "Order due tomorrow"
+            }
+          }
+        }
+      },
+      "event_filament": {
+        "name": "Filament",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "project_filament_missing": "Filament missing"
+            }
+          }
+        }
+      },
+      "event_hub": {
+        "name": "Event",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "print_finished": "Print finished",
+              "print_failed": "Print failed",
+              "maintenance_due": "Maintenance due",
+              "spool_low": "Spool low",
+              "spool_empty": "Spool empty",
+              "spool_moisture_critical": "Spool moisture critical",
+              "order_due_tomorrow": "Order due tomorrow",
+              "project_filament_missing": "Filament missing"
+            }
+          }
+        }
+      }
     }
   },
   "device": {

@@ -556,6 +556,69 @@
       "filament_missing": {
         "name": "Filament fehlt"
       }
+    },
+    "event": {
+      "event_print": {
+        "name": "Druck",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "print_finished": "Druck fertig",
+              "print_failed": "Druck fehlgeschlagen",
+              "maintenance_due": "Wartung fällig"
+            }
+          }
+        }
+      },
+      "event_spool": {
+        "name": "Spule",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "spool_low": "Spule niedrig",
+              "spool_empty": "Spule leer",
+              "spool_moisture_critical": "Spule kritisch feucht"
+            }
+          }
+        }
+      },
+      "event_deadline": {
+        "name": "Frist",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "order_due_tomorrow": "Frist morgen"
+            }
+          }
+        }
+      },
+      "event_filament": {
+        "name": "Filament",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "project_filament_missing": "Filament fehlt"
+            }
+          }
+        }
+      },
+      "event_hub": {
+        "name": "Ereignis",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "print_finished": "Druck fertig",
+              "print_failed": "Druck fehlgeschlagen",
+              "maintenance_due": "Wartung fällig",
+              "spool_low": "Spule niedrig",
+              "spool_empty": "Spule leer",
+              "spool_moisture_critical": "Spule kritisch feucht",
+              "order_due_tomorrow": "Frist morgen",
+              "project_filament_missing": "Filament fehlt"
+            }
+          }
+        }
+      }
     }
   },
   "device": {
