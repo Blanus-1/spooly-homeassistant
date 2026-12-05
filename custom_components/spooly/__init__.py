@@ -23,7 +23,7 @@ from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, SIGNAL_DRUCKENDE
 
 DRUCKENDE_ABGLEICH_S = (15, 90)
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator
-from .entity import device_ids, hub_device
+from .entity import device_ids, hub_fields
 from .lan_manager import async_remove_lan
 from .oauth import SpoolyImplementation, origin, token_getter
 from .repairs import async_clear_issues, async_report_removed, async_sync_issues
@@ -57,7 +57,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bo
     await coordinator.async_config_entry_first_refresh()
 
     # das Hub-Gerät muss vor den Spulen- und Druckergeräten da sein (via_device_id)
-    hub = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **hub_device(entry))
+    hub = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **hub_fields(entry))
     coordinator.hub_device_id = hub.id
 
     entry.runtime_data = coordinator

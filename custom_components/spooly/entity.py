@@ -17,13 +17,18 @@ from .coordinator import SpoolyConfigEntry, SpoolyCoordinator, SpoolyData, print
 from .lan_manager import LanDrucker, drucker_subentries, kennung_von
 
 
+def hub_fields(entry: SpoolyConfigEntry) -> dict[str, Any]:
+    """Felder des Hub-Geräts; einzeln an die Registry, weil DeviceInfo in neueren HA-Versionen kein dict mehr ist."""
+    return {
+        "identifiers": {(DOMAIN, entry.entry_id)},
+        "name": "Spooly",
+        "manufacturer": "Spooly",
+        "entry_type": DeviceEntryType.SERVICE,
+    }
+
+
 def hub_device(entry: SpoolyConfigEntry) -> DeviceInfo:
-    return DeviceInfo(
-        identifiers={(DOMAIN, entry.entry_id)},
-        name="Spooly",
-        manufacturer="Spooly",
-        entry_type=DeviceEntryType.SERVICE,
-    )
+    return DeviceInfo(**hub_fields(entry))
 
 
 def spool_device_name(spool: dict[str, Any]) -> str:
@@ -113,15 +118,11 @@ class SpoolEntity(SpoolyEntity):
 
 def maint_printer_device(coordinator: SpoolyCoordinator, printer_id: str, name: str | None) -> DeviceInfo:
     """Das Gerät eines Druckers aus der Wartung. Ohne Namen gilt der übersetzte Fallback."""
-    info = DeviceInfo(
-        identifiers={(DOMAIN, maint_printer_device_id(coordinator.config_entry, printer_id, name))},
-        via_device_id=coordinator.hub_device_id,
-    )
+    identifiers = {(DOMAIN, maint_printer_device_id(coordinator.config_entry, printer_id, name))}
+    # alles im Konstruktor: neuere HA-Versionen erlauben kein info["name"] = … mehr
     if name:
-        info["name"] = name
-    else:
-        info["translation_key"] = "printer"
-    return info
+        return DeviceInfo(identifiers=identifiers, via_device_id=coordinator.hub_device_id, name=name)
+    return DeviceInfo(identifiers=identifiers, via_device_id=coordinator.hub_device_id, translation_key="printer")
 
 
 @callback
