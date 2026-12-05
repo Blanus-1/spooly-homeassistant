@@ -75,3 +75,5 @@ SLOW_INTERVAL = timedelta(hours=1)
 
 # Obergrenze der API pro Seite
 PAGE_SIZE = 500
+# Aufträge und Projekte gibt Spooly höchstens 200 je Seite heraus
+ORDER_PAGE_SIZE = 200

@@ -11,7 +11,7 @@ import uuid
 
 import aiohttp
 
-from .const import PAGE_SIZE
+from .const import ORDER_PAGE_SIZE, PAGE_SIZE
 
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 
@@ -155,12 +155,14 @@ class SpoolyClient:
     async def get_me(self) -> dict[str, Any]:
         return await self._get("/me")
 
-    async def _get_all(self, path: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    async def _get_all(
+        self, path: str, params: dict[str, Any] | None = None, page_size: int = PAGE_SIZE
+    ) -> list[dict[str, Any]]:
         """Holt alle Einträge einer Liste, Seite für Seite, bis `total` erreicht ist."""
         found: dict[str, dict[str, Any]] = {}
         offset = 0
         while True:
-            page = await self._get(path, {**(params or {}), "limit": PAGE_SIZE, "offset": offset})
+            page = await self._get(path, {**(params or {}), "limit": page_size, "offset": offset})
             items = page["items"]
             for item in items:
                 found[item["id"]] = item
@@ -177,10 +179,10 @@ class SpoolyClient:
         return (await self._get("/printers"))["items"]
 
     async def get_orders(self, status: str = "active") -> list[dict[str, Any]]:
-        return await self._get_all("/orders", {"status": status})
+        return await self._get_all("/orders", {"status": status}, ORDER_PAGE_SIZE)
 
     async def get_projects(self, status: str = "active") -> list[dict[str, Any]]:
-        return await self._get_all("/projects", {"status": status})
+        return await self._get_all("/projects", {"status": status}, ORDER_PAGE_SIZE)
 
     async def get_last_print(self) -> dict[str, Any] | None:
         items = (await self._get("/prints", {"limit": 1}))["items"]

@@ -339,10 +339,10 @@ async def test_all_order_pages_are_fetched(hass: HomeAssistant, aioclient_mock: 
     fake.projects = [make_project(n) for n in range(1, 502)]
     client = SpoolyClient(async_get_clientsession(hass), KEY, DEFAULT_URL)
     assert len(await client.get_orders()) == 1203
-    assert fake.paths.count("/orders") == 3
+    assert fake.paths.count("/orders") == 7  # höchstens 200 je Seite
     assert len(await client.get_projects()) == 501
-    assert fake.paths.count("/projects") == 2
-    assert (fake.order_queries, fake.project_queries) == (["active"] * 3, ["active"] * 2)
+    assert fake.paths.count("/projects") == 3
+    assert (fake.order_queries, fake.project_queries) == (["active"] * 7, ["active"] * 3)
 
 
 async def test_closed_order_loses_device_and_comes_back(

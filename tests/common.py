@@ -367,6 +367,8 @@ class FakeSpooly:
             (self.order_queries if path == "/orders" else self.project_queries).append(url.query["status"])
             items = self.orders if path == "/orders" else self.projects
             limit, offset = int(url.query["limit"]), int(url.query["offset"])
+            if limit > 200:  # wie der Server: höchstens 200 je Seite
+                return AiohttpClientMockResponse(method, url, status=422, json={"detail": "limit"})
             body = {"items": items[offset : offset + limit], "total": len(items), "limit": limit, "offset": offset}
         elif path == "/maintenance":
             body = {
