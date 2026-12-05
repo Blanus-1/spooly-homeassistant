@@ -329,7 +329,8 @@ async def test_options_send_diagnostics(hass: HomeAssistant, aioclient_mock: Aio
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "send_diagnostics"})
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "diagnostics_sent"
     assert len(fake.diagnostics_bodies) == 1
-    assert entry.options == {}
+    # die Optionen bleiben, wie setup_lan sie gesetzt hat
+    assert entry.options == {CONF_LOCAL_BAMBU: False}
 
 
 async def test_options_send_diagnostics_fails(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, leser) -> None:
