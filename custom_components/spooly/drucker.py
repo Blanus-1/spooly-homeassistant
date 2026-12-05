@@ -30,7 +30,16 @@ from .api import (
     SpoolyRateLimitError,
     SpoolyScopeError,
 )
-from .const import CONF_ACCESS_CODE, CONF_CERTS, CONF_HOST, CONF_MODEL, CONF_SERIAL, SIGNAL_DRUCKENDE, VENDOR_BAMBU
+from .const import (
+    CONF_ACCESS_CODE,
+    CONF_CERTS,
+    CONF_CLOUD,
+    CONF_HOST,
+    CONF_MODEL,
+    CONF_SERIAL,
+    SIGNAL_DRUCKENDE,
+    VENDOR_BAMBU,
+)
 from .lokal.bambu_mqtt import Leser
 from .lokal.bambu_stand import ENDE, IM_DRUCK, Stand, zusammenfassung
 
@@ -200,6 +209,8 @@ class Drucker:
             "counters": dict(self._zaehler),
             "seconds_since_message": round(jetzt - self._letzte_meldung) if self._letzte_meldung else None,
             "record_left": self.record_left,
+            # läuft der Drucker in Spooly über das Bambu-Konto (nur gesetzt, wenn Spooly es beim Hinzufügen gesagt hat)
+            "cloud": bool(self._daten.get(CONF_CLOUD)),
         }
 
     # Start und Ende

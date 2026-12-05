@@ -51,7 +51,7 @@ async def setup(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, subs=N
         domain=DOMAIN,
         data=entry_data(),
         unique_id=key_id(KEY),
-        options=options or {},
+        options={"local_bambu": False} if options is None else options,
         subentries_data=[printer_sub()] if subs is None else subs,
     )
     entry.add_to_hass(hass)
@@ -665,8 +665,8 @@ async def test_secrets_stay_at_home(
         for secret in (PRINTER_CODE, PRINTER_HOST, "GEHEIMESZERTIFIKAT"):
             assert secret not in text
     lan = diagnostics["lan"][sub_id(entry)]
-    assert set(lan) == {"status", "gcode_state", "counters", "seconds_since_message", "record_left"}
-    assert lan["status"] == "unreachable" and lan["gcode_state"] == "FINISH"
+    assert set(lan) == {"status", "gcode_state", "counters", "seconds_since_message", "record_left", "cloud"}
+    assert lan["status"] == "unreachable" and lan["gcode_state"] == "FINISH" and lan["cloud"] is False
 
 
 async def test_bodies_match_the_contract(hass: HomeAssistant, aioclient_mock, leser, freezer) -> None:
@@ -707,3 +707,11 @@ async def test_bodies_match_the_contract(hass: HomeAssistant, aioclient_mock, le
 def test_version_matches_manifest() -> None:
     manifest = json.loads((Path(__file__).parents[1] / "custom_components" / "spooly" / "manifest.json").read_text())
     assert manifest["version"] == VERSION
+
+
+async def test_diagnostics_show_cloud_but_never_the_code(hass: HomeAssistant, aioclient_mock, leser, hass_client) -> None:
+    subs = [printer_sub(cloud=True), printer_sub("01P00A000000002", "Zweiter")]
+    entry, _ = await setup(hass, aioclient_mock, subs=subs)
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    assert [diagnostics["lan"][sid]["cloud"] for sid in entry.subentries] == [True, False]
+    assert PRINTER_CODE not in json.dumps(diagnostics)
