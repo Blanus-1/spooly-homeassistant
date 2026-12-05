@@ -50,7 +50,7 @@ class LocalSync:
     async def async_run(self, _now: datetime | None = None) -> None:
         if self._running or self._blocked:
             return
-        if not (self._entry.options.get(CONF_LOCAL_BAMBU) or drucker_subentries(self._entry, VENDOR_BAMBU)):
+        if not (self._entry.options.get(CONF_LOCAL_BAMBU, True) or drucker_subentries(self._entry, VENDOR_BAMBU)):
             return
         self._running = True
         try:
@@ -173,7 +173,7 @@ class LocalSync:
 
     def diagnostics(self) -> dict[str, Any]:
         return {
-            "enabled": bool(self._entry.options.get(CONF_LOCAL_BAMBU)),
+            "enabled": bool(self._entry.options.get(CONF_LOCAL_BAMBU, True)),
             "blocked": self._blocked,
             "last_run": self.last_run.isoformat() if self.last_run else None,
             "open_jobs": self.open_jobs,

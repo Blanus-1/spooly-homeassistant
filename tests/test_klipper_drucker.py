@@ -65,6 +65,7 @@ async def setup(
         data=entry_data(),
         unique_id=key_id(KEY),
         subentries_data=[klipper_sub()] if subs is None else subs,
+        options={"local_bambu": False},
     )
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
@@ -431,7 +432,8 @@ async def test_secrets_stay_at_home(
     # ein Hostname, der eine Adresse ist, geht nie an Spooly
     moon.antworten["/printer/info"]["result"]["hostname"] = KLIPPER_HOST
     entry = MockConfigEntry(
-        domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), subentries_data=[klipper_sub(record_prints=3)]
+        domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), subentries_data=[klipper_sub(record_prints=3)],
+        options={"local_bambu": False},
     )
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)

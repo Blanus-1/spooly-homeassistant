@@ -46,11 +46,12 @@ def lan(*job_ids: str) -> dict:
     }
 
 
-async def setup(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, option: bool = True, **fake_attrs):
+async def setup(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, option: bool | None = True, **fake_attrs):
     fake = FakeSpooly(aioclient_mock)
     for name, value in fake_attrs.items():
         setattr(fake, name, value)
-    options = {CONF_LOCAL_BAMBU: True} if option else {}
+    # None: keine gespeicherte Wahl, es gilt der Standard
+    options = {} if option is None else {CONF_LOCAL_BAMBU: option}
     entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), options=options)
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
@@ -77,6 +78,24 @@ async def test_option_off_does_nothing(hass: HomeAssistant, aioclient_mock: Aioh
         await tick(hass)
     assert lan_paths(fake) == []
     read.assert_not_called()
+
+
+async def test_option_is_on_by_default(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    with patch(PATCH_READ, return_value={"j1": Result(FOUND, BODY)}) as read:
+        entry, fake = await setup(hass, aioclient_mock, option=None, lan=lan("j1"))
+        await tick(hass)
+    assert fake.lan_queries == [{}, {"codes": "true"}]
+    assert read.call_count == 1
+    assert entry.runtime_data.local.diagnostics()["enabled"] is True
+
+
+async def test_saved_off_stays_off(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    with patch(PATCH_READ) as read:
+        entry, fake = await setup(hass, aioclient_mock, option=False, lan=lan("j1"))
+        await tick(hass)
+    assert lan_paths(fake) == []
+    read.assert_not_called()
+    assert entry.runtime_data.local.diagnostics()["enabled"] is False
 
 
 async def test_no_open_jobs_means_no_ftps_and_no_codes(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -278,6 +297,14 @@ async def test_options_flow(hass: HomeAssistant, aioclient_mock: AiohttpClientMo
     assert entry.options == {CONF_LOCAL_BAMBU: True, CONF_OPERATING_DATA: False}
 
 
+async def test_options_flow_default_is_on_without_saved_choice(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    entry, _ = await setup(hass, aioclient_mock, option=None)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
+    schema = {str(key): key.default() for key in result["data_schema"].schema}
+    assert schema == {CONF_LOCAL_BAMBU: True, CONF_OPERATING_DATA: True}
+
+
 async def test_options_stop_recording(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, leser) -> None:
     subs = [printer_sub(record_prints=3), printer_sub("00M00A000000009", "Zweiter", record_prints=2)]
     entry, _ = await setup_lan(hass, aioclient_mock, subs=subs, options={CONF_LOCAL_BAMBU: True})
@@ -316,7 +343,7 @@ async def test_options_send_diagnostics_fails(hass: HomeAssistant, aioclient_moc
 
 
 async def test_options_entry_not_loaded(hass: HomeAssistant) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY))
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), options={"local_bambu": False})
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["menu_options"] == ["settings", "send_diagnostics"]

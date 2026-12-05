@@ -29,7 +29,7 @@ async def setup_entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, 
     fake = FakeSpooly(aioclient_mock)
     for name, value in fake_attrs.items():
         setattr(fake, name, value)
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY))
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), options={"local_bambu": False})
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -255,7 +255,7 @@ async def test_revoked_key_starts_reauth(hass: HomeAssistant, aioclient_mock: Ai
 async def test_wrong_key_at_start_starts_reauth(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     fake = FakeSpooly(aioclient_mock)
     fake.fail(401, "invalid_key")
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY))
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), options={"local_bambu": False})
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -267,7 +267,7 @@ async def test_wrong_key_at_start_starts_reauth(hass: HomeAssistant, aioclient_m
 async def test_pro_expired_at_start_retries(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     fake = FakeSpooly(aioclient_mock)
     fake.fail(403, "pro_expired")
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY))
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id=key_id(KEY), options={"local_bambu": False})
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_RETRY

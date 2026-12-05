@@ -68,7 +68,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bo
     await coordinator.lan.async_start()
     entry.async_on_unload(coordinator.lan.async_stop)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    # eigener Takt, damit ein langsamer Drucker die Sensoren nie aufhält; ohne die Option passiert nichts
+    # eigener Takt, damit ein langsamer Drucker die Sensoren nie aufhält; ist die Option aus, passiert nichts
     entry.async_on_unload(async_track_time_interval(hass, coordinator.local.async_run, UPDATE_INTERVAL))
     # Druckende: die Gramm gleich holen statt bis zu 5 Minuten zu warten (der Server legt den Druck beim Ende an;
     # der zweite Anlauf fängt einen Lauf ab, der gerade schon lief und den neuen Druck noch nicht kannte)

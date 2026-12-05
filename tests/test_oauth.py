@@ -81,7 +81,7 @@ def oauth_data(url: str = DEFAULT_URL, expires_in: int = 3600) -> dict:
 async def setup_oauth(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, url: str = DEFAULT_URL, **kwargs):
     fake = FakeSpooly(aioclient_mock, url)
     tokens = TokenEndpoint(aioclient_mock, url.removesuffix("/api/v1"))
-    entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(url, **kwargs), unique_id="acc-1")
+    entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(url, **kwargs), unique_id="acc-1", options={"local_bambu": False})
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -183,7 +183,7 @@ async def test_two_entries_keep_their_addresses(
     live, live_fake, live_tokens = await setup_oauth(hass, aioclient_mock)
     dev_fake = FakeSpooly(aioclient_mock, DEV_API)
     dev_tokens = TokenEndpoint(aioclient_mock, DEV_BASE)
-    dev = MockConfigEntry(domain=DOMAIN, data=oauth_data(DEV_API), unique_id="acc-2")
+    dev = MockConfigEntry(domain=DOMAIN, data=oauth_data(DEV_API), unique_id="acc-2", options={"local_bambu": False})
     dev.add_to_hass(hass)
     await hass.config_entries.async_setup(dev.entry_id)
     await hass.async_block_till_done()
@@ -208,7 +208,7 @@ async def test_oauth_rejects_unsafe_address(hass: HomeAssistant, bad: str) -> No
 async def test_same_account_twice(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     FakeSpooly(aioclient_mock)
     TokenEndpoint(aioclient_mock)
-    MockConfigEntry(domain=DOMAIN, data=oauth_data(), unique_id="acc-1").add_to_hass(hass)
+    MockConfigEntry(domain=DOMAIN, data=oauth_data(), unique_id="acc-1", options={"local_bambu": False}).add_to_hass(hass)
 
     result = await start_oauth(hass)
     result = await come_back(hass, result["flow_id"])
@@ -220,7 +220,7 @@ async def test_same_account_twice(hass: HomeAssistant, aioclient_mock: AiohttpCl
 async def test_account_already_set_up_with_key(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     FakeSpooly(aioclient_mock)
     TokenEndpoint(aioclient_mock)
-    key_entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id="irgendein-hash")
+    key_entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id="irgendein-hash", options={"local_bambu": False})
     key_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(key_entry.entry_id)
     await hass.async_block_till_done()
@@ -319,7 +319,7 @@ async def test_reauth_wrong_account(hass: HomeAssistant, aioclient_mock: Aiohttp
 
 async def test_reauth_of_key_entry_still_asks_for_key(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     FakeSpooly(aioclient_mock)
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id="hash")
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id="hash", options={"local_bambu": False})
     entry.add_to_hass(hass)
     result = await entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
@@ -368,7 +368,7 @@ async def test_invalid_grant_at_start(hass: HomeAssistant, aioclient_mock: Aioht
     FakeSpooly(aioclient_mock)
     tokens = TokenEndpoint(aioclient_mock)
     tokens.fail = (400, {"error": "invalid_grant"})
-    entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(expires_in=-100), unique_id="acc-1")
+    entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(expires_in=-100), unique_id="acc-1", options={"local_bambu": False})
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -397,7 +397,7 @@ async def test_refresh_problems_are_not_reauth(
 async def test_connection_error_at_start_retries(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     FakeSpooly(aioclient_mock)
     aioclient_mock.post(f"{BASE}/api/oauth/token", exc=aiohttp.ClientConnectionError())
-    entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(expires_in=-100), unique_id="acc-1")
+    entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(expires_in=-100), unique_id="acc-1", options={"local_bambu": False})
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_RETRY
@@ -405,7 +405,7 @@ async def test_connection_error_at_start_retries(hass: HomeAssistant, aioclient_
 
 async def test_implementation_unavailable_retries(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     FakeSpooly(aioclient_mock)
-    entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(), unique_id="acc-1")
+    entry = MockConfigEntry(domain=DOMAIN, data=oauth_data(), unique_id="acc-1", options={"local_bambu": False})
     entry.add_to_hass(hass)
     with patch(
         "custom_components.spooly.async_get_config_entry_implementation",
@@ -419,7 +419,7 @@ async def test_implementation_unavailable_retries(hass: HomeAssistant, aioclient
 async def test_key_entry_keeps_working(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     fake = FakeSpooly(aioclient_mock)
     tokens = TokenEndpoint(aioclient_mock)
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id="hash")
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(), unique_id="hash", options={"local_bambu": False})
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

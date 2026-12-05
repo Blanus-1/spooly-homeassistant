@@ -113,7 +113,7 @@ class SpoolyOptionsFlow(OptionsFlow):
             return self.async_create_entry(data={**options, **user_input})
         schema = vol.Schema(
             {
-                vol.Required(CONF_LOCAL_BAMBU, default=options.get(CONF_LOCAL_BAMBU, False)): bool,
+                vol.Required(CONF_LOCAL_BAMBU, default=options.get(CONF_LOCAL_BAMBU, True)): bool,
                 vol.Required(CONF_OPERATING_DATA, default=options.get(CONF_OPERATING_DATA, True)): bool,
             }
         )

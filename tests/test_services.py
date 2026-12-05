@@ -51,7 +51,7 @@ async def setup_entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, 
         make_slot("Bambu X1C", "AMS 1 Slot 2", None, "slot-bbb"),
         make_slot("Prusa", "Slot 1", None),  # ohne slot_id: Slot-Autopilot aus
     ]
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(key), unique_id=key_id(key))
+    entry = MockConfigEntry(domain=DOMAIN, data=entry_data(key), unique_id=key_id(key), options={"local_bambu": False})
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

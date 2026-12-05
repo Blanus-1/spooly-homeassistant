@@ -61,7 +61,7 @@ async def setup(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, lan: d
         domain=DOMAIN,
         data=entry_data(),
         unique_id=key_id(KEY),
-        options=options or {},
+        options={"local_bambu": False} if options is None else options,
         subentries_data=[printer_sub()] if subs is None else subs,
     )
     entry.add_to_hass(hass)
