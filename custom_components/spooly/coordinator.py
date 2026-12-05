@@ -20,6 +20,7 @@ from .api import (
     SpoolyClient,
     SpoolyConnectionError,
     SpoolyError,
+    SpoolyHttpError,
     SpoolyProExpiredError,
     SpoolyProRequiredError,
     SpoolyRateLimitError,
@@ -169,6 +170,10 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
                 projects = {p["id"]: p for p in fresh_projects}
             except SpoolyProRequiredError:
                 pass  # Spooly sieht das Konto anders: der alte Stand bleibt, nichts wird gelöscht
+            except SpoolyHttpError as err:
+                if err.status != 404:
+                    raise
+                # älterer Server ohne Aufträge: der Rest kommt trotzdem an
         self._full_at = now
         self._spulen_wartezeit = timedelta(0)
         return SpoolyData(

@@ -517,6 +517,17 @@ async def test_pro_required_keeps_order_devices(hass: HomeAssistant, aioclient_m
     assert state(hass, entry, "spool-1_remaining_weight").state == "800.0"
 
 
+async def test_old_server_without_orders(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer) -> None:
+    entry, fake = await setup_entry(hass, aioclient_mock, orders=[make_order(1)])
+    fake.old_server = True
+    fake.spools[0]["remaining_grams"] = 500.0
+    await refresh_hourly(hass, freezer)
+
+    # der volle Abruf geht trotz 404 durch, nur die Aufträge bleiben auf dem alten Stand
+    assert state(hass, entry, "spool-1_remaining_weight").state == "500.0"
+    assert order_dev(hass, entry) is not None
+
+
 async def test_failed_fetch_keeps_devices(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer) -> None:
     entry, fake = await setup_entry(hass, aioclient_mock, orders=[make_order(1)], projects=[make_project(1)])
     fake.orders, fake.projects = [], []

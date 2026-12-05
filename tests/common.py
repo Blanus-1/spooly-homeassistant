@@ -220,6 +220,8 @@ class FakeSpooly:
         self.account: str | None = None
         # erzwingt 403 pro_required für Aufträge und Projekte, auch bei einem Pro-Konto
         self.pro_required = False
+        # älterer Server ohne /orders und /projects: beide antworten mit 404
+        self.old_server = False
         # lokale Bambu-Drucke: Antwort von /lan/bambu/jobs (mit codes=true kommen die Zugangscodes), Fehler nur für /lan/
         self.lan: dict[str, Any] = {"drucker": [], "jobs": [], "hinweis": None}
         self.lan_error: tuple[int, str] | None = None
@@ -351,6 +353,8 @@ class FakeSpooly:
             limit = int(url.query["limit"])
             body = {"items": self.prints[:limit], "total": len(self.prints), "limit": limit, "offset": 0}
         elif path in ("/orders", "/projects"):
+            if self.old_server:
+                return AiohttpClientMockResponse(method, url, status=404, json={"detail": {"code": "not_found"}})
             if self.pro_required or (self.account or self.me["account"]) != "pro":
                 body = {"detail": {"code": "pro_required", "message": "Fehler"}}
                 return AiohttpClientMockResponse(method, url, status=403, json=body)
