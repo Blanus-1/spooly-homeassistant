@@ -9,12 +9,23 @@ Zeigt deine Spulen und Slots aus [Spooly](https://spooly.eu) in Home Assistant a
 - **Je Spule ein Gerät** (`#Nummer Name`, ohne Nummer nur der Name) mit
   - Sensor **Restgewicht** in Gramm. Attribute: Hersteller, Material (mit Variante wie PLA Basic), Finish, Farbe, Farbname, Lagerort (`location`, dazu `location_id` und `place`), Spulengröße, Leergewicht und Füllstand in Prozent.
   - Binärsensor **Niedrig**. Er ist an, wenn Spooly die Spule als niedrig oder kritisch meldet (Attribut `level`). Die Schwellen stellst du in Spooly ein, die Integration rechnet nichts selbst.
+  - Sensor **Feuchte** mit `Trocken`, `Gut`, `Warnung`, `Kritisch` oder `Trocknet`, so wie Spooly sie schätzt. Attribute: `estimated_percent` (geschätzte Feuchte in Prozent) und `last_dried` (zuletzt getrocknet). Ohne Schätzung bleibt der Zustand leer.
 - **Je Drucker ein Gerät** mit einem Sensor pro Slot. Der Zustand ist der Name der Spule im Slot, bei leerem Slot `unbekannt`. Attribute: Spulen-ID, Nummer, Material, Farbe und `slot_id` (nur mit aktivem Slot-Autopilot).
 - **Je Drucker aus der Wartung ein Gerät** (dasselbe wie für seine Slots) mit
   - einem Sensor **Fällige Wartungen** (Anzahl, Attribut `soon_count` für „bald fällig“),
   - einem Sensor **Druckstunden** in Stunden,
   - **einem Sensor je Wartungsaufgabe** mit dem Zustand `Fällig`, `Bald` oder `OK`. Attribute: `metric`, `interval`, `used`, `remaining`, `eta_days`, `last_done_at`, `snoozed_until`, `default_action`.
-- Am Spooly-Gerät: **Filament diesen Monat** in Gramm (zählt im Kalendermonat deiner Home-Assistant-Zeit, am Monatsanfang wieder bei 0) und **Lagerwert** in deiner Währung.
+- **Je Drucker aus Spooly** (dasselbe Gerät wie für Slots und Wartung) mit
+  - **Zustand** (`Online` oder `Offline`, Attribute `printing` und `live_at`), **Fortschritt** in Prozent, **Restzeit** in Minuten, **Schicht** (Attribut `total` für die Gesamtzahl) und **Aktive Spule** (Name wie beim Spulengerät, Attribute `spool_id` und `number`),
+  - je Einheit (Bambu AMS, Creality CFS, Anycubic ACE) **Luftfeuchte** in Prozent und **Temperatur**, beide mit dem Attribut `measured_at` (Messzeit). Bambu meldet nur eine Stufe von 1 bis 5 (5 ist trocken): dann gibt es statt der Prozente die **Feuchte-Stufe**.
+
+  Was ein Drucker nicht liefert, bleibt leer.
+- Am Spooly-Gerät: **Filament diesen Monat** in Gramm (zählt im Kalendermonat deiner Home-Assistant-Zeit, am Monatsanfang wieder bei 0), **Lagerwert** in deiner Währung, **Filamentkosten diesen Monat** und **Kosten letzter Druck** (Attribute `print_name` und `finished_at`).
+- **Mit echtem Pro, nicht in der Testphase:** am Spooly-Gerät **Offene Aufträge** (Anzahl), **Nächste Frist** (Attribut `order` mit dem Namen des Auftrags) und **Überfällige Aufträge**. Dazu
+  - **je offenem Auftrag ein Gerät** (`Name des Auftrags`) mit **Frist**, **Fortschritt** (Attribute `customer`, `budget` und `status`), **Selbstkosten**, **Preis** und **Gewinn**,
+  - **je aktivem Projekt ein Gerät** mit **Status** (`In Planung`, `Druckt`, `Pausiert`), **Fortschritt**, **Drucke** (Zustand: fertige Drucke, Attribut `total`), **Restzeit**, **Frist** und dem Binärsensor **Filament fehlt**.
+
+  Ist ein Auftrag oder Projekt in Spooly nicht mehr offen, verschwindet sein Gerät. Öffnest du es wieder, kommt es zurück.
 - **Aufrufe heute** (Konto-Diagnose, standardmäßig deaktiviert). Zeigt, wie viele der erlaubten Abrufe verbraucht sind.
 
 Neue Spulen und Slots erscheinen ohne Neustart. Archivierte oder gelöschte Spulen werden `nicht verfügbar`. Ihr Gerät kannst du dann in Home Assistant von Hand löschen.
@@ -93,10 +104,10 @@ tap_action:
 
 ## Was nicht geht
 
-- **Spulen und Slots alle 5 Minuten**, Wartung, Statistik und Konto stündlich, nicht in Echtzeit. Nach einem Dienst wird sofort alles neu abgerufen.
-- **Sensoren und Dienste brauchen Spooly Pro** (die Testphase zählt mit). Drucker im Heimnetz lesen geht ohne Pro. Läuft Pro ab, bleiben die Entitäten stehen und melden `nicht verfügbar`, bis Pro wieder aktiv ist.
+- **Drucker alle 5 Minuten, solange einer druckt jede Minute.** Spulen und Slots höchstens alle 5 Minuten, Wartung, Statistik, Konto, letzter Druck, Aufträge und Projekte stündlich, nicht in Echtzeit. Nach einem Dienst wird sofort alles neu abgerufen.
+- **Sensoren und Dienste brauchen Spooly Pro** (die Testphase zählt mit). Aufträge und Projekte gibt es nur mit echtem Pro, in der Testphase fehlen sie. Drucker im Heimnetz lesen geht ohne Pro. Läuft Pro ab, bleiben die Entitäten stehen und melden `nicht verfügbar`, bis Pro wieder aktiv ist.
 - **Gleicher Druckername:** Spooly liefert keine Drucker-ID. Zwei Drucker mit demselben Namen sind deshalb nicht zu trennen, es erscheint nur der erste Slot gleichen Namens (mit einer Warnung im Protokoll). Benenne die Drucker in Spooly unterschiedlich.
-- Pro Tag sind 10.000 Aufrufe erlaubt, die Integration braucht rund 1.450.
+- Pro Tag sind 10.000 Aufrufe erlaubt, die Integration braucht rund 1.450, bei Dauerdruck rund 2.100.
 
 ## Installation
 
@@ -119,12 +130,23 @@ Shows your spools and printer slots from [Spooly](https://spooly.eu) in Home Ass
 - **One device per spool** (`#number name`, just the name without a number) with
   - a **Remaining weight** sensor in grams. Attributes: manufacturer, material (with its variant such as PLA Basic), finish, color, color name, location (`location`, plus `location_id` and `place`), spool size, empty spool weight and fill level in percent.
   - a **Low** binary sensor. It is on when Spooly reports the spool as low or critical (attribute `level`). You set the thresholds in Spooly, the integration calculates nothing itself.
+  - a **Moisture** sensor with `Dry`, `Good`, `Warning`, `Critical` or `Drying`, as Spooly estimates it. Attributes: `estimated_percent` (estimated moisture in percent) and `last_dried`. Without an estimate the state stays empty.
 - **One device per printer** with a sensor per slot. The state is the name of the spool in the slot, `unknown` for an empty slot. Attributes: spool id, number, material, color and `slot_id` (only with the slot autopilot active).
 - **One device per printer from the maintenance plan** (the same one that holds its slots) with
   - a **Due maintenance** sensor (count, attribute `soon_count` for "due soon"),
   - a **Print hours** sensor in hours,
   - **one sensor per maintenance task** with the state `Due`, `Soon` or `OK`. Attributes: `metric`, `interval`, `used`, `remaining`, `eta_days`, `last_done_at`, `snoozed_until`, `default_action`.
-- On the Spooly device: **Filament this month** in grams (counts in the calendar month of your Home Assistant time, back to 0 at the start of a month) and **Stock value** in your currency.
+- **One device per printer from Spooly** (the same one that holds its slots and maintenance) with
+  - **State** (`Online` or `Offline`, attributes `printing` and `live_at`), **Progress** in percent, **Time remaining** in minutes, **Layer** (attribute `total` for the layer count) and **Active spool** (named like the spool device, attributes `spool_id` and `number`),
+  - per unit (Bambu AMS, Creality CFS, Anycubic ACE) **humidity** in percent and **temperature**, both with the attribute `measured_at` (time of the reading). Bambu only reports a level from 1 to 5 (5 is dry): then you get a **humidity level** instead of percent.
+
+  Whatever a printer does not report stays empty.
+- On the Spooly device: **Filament this month** in grams (counts in the calendar month of your Home Assistant time, back to 0 at the start of a month), **Stock value** in your currency, **Filament cost this month** and **Last print cost** (attributes `print_name` and `finished_at`).
+- **With real Pro, not in the trial:** on the Spooly device **Open orders** (count), **Next deadline** (attribute `order` with the name of the order) and **Overdue orders**. Plus
+  - **one device per open order** (named like the order) with **Deadline**, **Progress** (attributes `customer`, `budget` and `status`), **Cost price**, **Price** and **Profit**,
+  - **one device per active project** with **Status** (`Planning`, `Printing`, `Paused`), **Progress**, **Prints** (state: finished prints, attribute `total`), **Time remaining**, **Deadline** and the **Filament missing** binary sensor.
+
+  When an order or project is no longer open in Spooly, its device disappears. If you open it again, it comes back.
 - **Calls today** (account diagnostic, disabled by default). Shows how much of the allowed API usage is spent.
 
 New spools and slots appear without a restart. Archived or deleted spools become `unavailable`, and you can then delete their device by hand.
@@ -203,10 +225,10 @@ tap_action:
 
 ## What it does not do
 
-- **Spools and slots every 5 minutes**, maintenance, statistics and account hourly, not real time. After a service call it fetches everything again right away.
-- **Sensors and services need Spooly Pro** (the trial counts). Reading printers on your network works without Pro. If Pro expires, the entities stay and show `unavailable` until Pro is active again.
+- **Printers every 5 minutes, every minute while one is printing.** Spools and slots at most every 5 minutes, maintenance, statistics, account, last print, orders and projects hourly, not real time. After a service call it fetches everything again right away.
+- **Sensors and services need Spooly Pro** (the trial counts). Orders and projects need real Pro, they are missing in the trial. Reading printers on your network works without Pro. If Pro expires, the entities stay and show `unavailable` until Pro is active again.
 - **Same printer name:** Spooly gives no printer id. Two printers with the same name cannot be told apart, only the first slot of that name is shown (with a warning in the log). Give your printers different names in Spooly.
-- The daily limit is 10,000 calls, the integration uses about 1,450.
+- The daily limit is 10,000 calls, the integration uses about 1,450, about 2,100 with a printer running all day.
 
 ## Installation
 
