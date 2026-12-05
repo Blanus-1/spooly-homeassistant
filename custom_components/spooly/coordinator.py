@@ -162,7 +162,7 @@ class SpoolyCoordinator(DataUpdateCoordinator[SpoolyData]):
         for _ in range(EVENT_MAX_PAGES):
             try:
                 page = await self.client.get_events(self.events_cursor)
-            except (SpoolyProRequiredError, SpoolyHttpError):
+            except (SpoolyProExpiredError, SpoolyProRequiredError, SpoolyHttpError):
                 break  # kein Pro, älterer Server (404) oder Fehler: der Rest läuft trotzdem, der Cursor bleibt
             except SpoolyError:
                 if not fired:
