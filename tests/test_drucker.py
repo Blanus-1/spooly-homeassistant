@@ -18,6 +18,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from pytest_homeassistant_custom_component.components.diagnostics import get_diagnostics_for_config_entry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.spooly.api import SpoolyError
 from custom_components.spooly.config_flow import key_id
 from custom_components.spooly.const import CONF_OPERATING_DATA, DOMAIN, VERSION
 from custom_components.spooly.drucker import STATUS
@@ -610,8 +611,40 @@ async def test_operating_data_off(hass: HomeAssistant, aioclient_mock, leser) ->
 
 async def test_operating_data_without_printers(hass: HomeAssistant, aioclient_mock, leser) -> None:
     entry, fake = await setup(hass, aioclient_mock, subs=[])
-    assert not await entry.runtime_data.lan.async_send_operating_data()
-    assert fake.diagnostics_bodies == []
+    assert await entry.runtime_data.lan.async_send_operating_data()
+    [body] = fake.diagnostics_bodies
+    assert body["printers"] == [] and "fehler" not in body
+
+
+async def test_operating_data_carry_request_errors(hass: HomeAssistant, aioclient_mock, leser) -> None:
+    entry, fake = await setup(hass, aioclient_mock, subs=[])
+    client = entry.runtime_data.client
+    fake.fail(422, "invalid_input")
+    with pytest.raises(SpoolyError):
+        await client.get_printers()
+    fake.recover()
+    assert await entry.runtime_data.lan.async_send_operating_data()
+    assert fake.diagnostics_bodies[0]["fehler"] == [
+        {"abruf": "GET /printers", "status": 422, "code": "invalid_input", "anzahl": 1}
+    ]
+    # gesendet ist abgezogen: beim nächsten Mal ist nichts mehr da
+    assert client.fehler_liste() == []
+    assert await entry.runtime_data.lan.async_send_operating_data()
+    assert "fehler" not in fake.diagnostics_bodies[1]
+
+
+async def test_operating_data_old_server_gets_no_request_errors(hass: HomeAssistant, aioclient_mock, leser) -> None:
+    entry, fake = await setup(hass, aioclient_mock, subs=[], diagnostics_ohne_fehler=True)
+    client = entry.runtime_data.client
+    fake.fail(422, "invalid_input")
+    with pytest.raises(SpoolyError):
+        await client.get_printers()
+    fake.recover()
+    assert await entry.runtime_data.lan.async_send_operating_data()
+    [body] = fake.diagnostics_bodies
+    assert "fehler" not in body
+    # nicht gesendet, also nicht abgezogen
+    assert {"abruf": "GET /printers", "status": 422, "code": "invalid_input", "anzahl": 1} in client.fehler_liste()
 
 
 async def test_operating_data_forbidden_stops_until_restart(hass: HomeAssistant, aioclient_mock, leser) -> None:

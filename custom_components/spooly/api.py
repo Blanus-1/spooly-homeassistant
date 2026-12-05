@@ -11,13 +11,24 @@ import uuid
 
 import aiohttp
 
-from .const import ORDER_PAGE_SIZE, PAGE_SIZE
+from homeassistant.const import __version__ as HA_VERSION
+
+from .const import ORDER_PAGE_SIZE, PAGE_SIZE, VERSION
 
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 
 # Spooly sagt nicht immer, wie lange man warten soll
 DEFAULT_RETRY_AFTER = 60
 MAX_RETRY_AFTER = 3600
+
+# nur diese Pfadsegmente kommen in die Fehlerzähler, alles andere (IDs, Seriennummern, Namen) wird {id}
+BEKANNTE_SEGMENTE = frozenset(
+    "me spools printers orders projects prints slots maintenance statistics locations weight refill move archive "
+    "restore tasks complete snooze lan bambu klipper creality prusa jobs file not-found capabilities access-code "
+    "state diagnostics".split()
+)
+# mehr verschiedene Schlüssel merkt sich der Zähler nicht, so bleibt er klein
+MAX_FEHLER = 20
 
 # liefert den Zugangstoken für den nächsten Aufruf (bei OAuth frisch, beim Schlüssel fest)
 TokenGetter = Callable[[], Awaitable[str]]
@@ -84,6 +95,10 @@ def _retry_after(header: str | None) -> int:
     return min(max(seconds, 1), MAX_RETRY_AFTER)
 
 
+def _vorlage(path: str) -> str:
+    return "/" + "/".join(seg if seg in BEKANNTE_SEGMENTE else "{id}" for seg in path.split("/") if seg)
+
+
 async def _error_code(resp: aiohttp.ClientResponse) -> str:
     """Der Fehlercode aus {"detail": {"code": ...}}, sonst leer. Nur einfache Kennungen kommen durch."""
     try:
@@ -107,6 +122,27 @@ class SpoolyClient:
 
         self._token = token
         self._base_url = base_url.rstrip("/")
+        # (Abruf, Status, Code) -> Anzahl, ohne IDs und Namen
+        self._fehler: dict[tuple[str, int, str | None], int] = {}
+
+    def _zaehle(self, method: str, path: str, status: int, code: str | None) -> None:
+        key = (f"{method} {_vorlage(path)}"[:80], status, (code or "")[:40] or None)
+        if key in self._fehler or len(self._fehler) < MAX_FEHLER:
+            self._fehler[key] = self._fehler.get(key, 0) + 1
+
+    def fehler_liste(self) -> list[dict[str, Any]]:
+        eintraege = [{"abruf": a, "status": s, "code": c, "anzahl": n} for (a, s, c), n in self._fehler.items()]
+        return sorted(eintraege, key=lambda e: e["anzahl"], reverse=True)
+
+    def fehler_zuruecksetzen(self, gesendet: list[dict[str, Any]]) -> None:
+        """Zieht nur das Gesendete ab, was inzwischen dazukam, bleibt."""
+        for e in gesendet:
+            key = (e["abruf"], e["status"], e["code"])
+            rest = self._fehler.get(key, 0) - e["anzahl"]
+            if rest > 0:
+                self._fehler[key] = rest
+            else:
+                self._fehler.pop(key, None)
 
     async def _request(
         self,
@@ -116,7 +152,10 @@ class SpoolyClient:
         body: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         # der Kopf entsteht bei jedem Aufruf neu, ein Zugangstoken läuft nach einer Stunde ab
-        headers = {"Authorization": f"Bearer {await self._token()}"}
+        headers = {
+            "Authorization": f"Bearer {await self._token()}",
+            "User-Agent": f"Spooly-HA/{VERSION} HomeAssistant/{HA_VERSION}",
+        }
         if method != "GET":
             headers["Idempotency-Key"] = str(uuid.uuid4())
         try:
@@ -131,6 +170,7 @@ class SpoolyClient:
                 if resp.status == 200:
                     return await resp.json()
                 code = await _error_code(resp)
+                self._zaehle(method, path, resp.status, code)
                 if resp.status == 401:
                     raise SpoolyAuthError(code)
                 if resp.status == 403 and code == "pro_expired":
@@ -147,6 +187,7 @@ class SpoolyClient:
                     raise SpoolyBusyError(_retry_after(resp.headers.get("Retry-After")))
                 raise SpoolyHttpError(resp.status, code)
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            self._zaehle(method, path, 0, type(err).__name__)
             raise SpoolyConnectionError(type(err).__name__) from err
 
     async def _get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:

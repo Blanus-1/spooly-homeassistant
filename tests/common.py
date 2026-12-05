@@ -51,6 +51,7 @@ STATE_KLIPPER_KEYS = {
     "live", "heads_state", "map_table", "printer_state", "tool_count", "firmware", "firmware_version", "jobs", "record", "raw",
 }
 BETRIEB_KEYS = {"integration_version", "ha_version", "printers"}
+FEHLER_KEYS = {"abruf", "status", "code", "anzahl"}
 BETRIEB_DRUCKER_KEYS = {"vendor", "model", "firmware", "connected", "error", "counters"}
 
 
@@ -195,6 +196,26 @@ def make_slot(
     return slot_item
 
 
+def _fehler_ok(fehler: Any) -> bool:
+    """Der Vertrag für "fehler": höchstens 20 Einträge, je genau die vier Felder in den Grenzen."""
+    return (
+        isinstance(fehler, list)
+        and len(fehler) <= 20
+        and all(
+            isinstance(e, dict)
+            and set(e) == FEHLER_KEYS
+            and isinstance(e["abruf"], str)
+            and len(e["abruf"]) <= 80
+            and isinstance(e["status"], int)
+            and 0 <= e["status"] <= 599
+            and (e["code"] is None or (isinstance(e["code"], str) and len(e["code"]) <= 40))
+            and isinstance(e["anzahl"], int)
+            and e["anzahl"] >= 0
+            for e in fehler
+        )
+    )
+
+
 class FakeSpooly:
     """Beantwortet /me, /spools, /slots, /printers, /orders, /projects, /prints, /locations, /maintenance und /statistics aus dem Speicher und nimmt Änderungen an.
 
@@ -251,6 +272,8 @@ class FakeSpooly:
         self.prusa_removed: list[str] = []
         self.prusa_states: dict[str, list[dict[str, Any]]] = {}
         self.diagnostics_bodies: list[dict[str, Any]] = []
+        # ein älterer Server kennt das Feld "fehler" noch nicht und antwortet mit 422
+        self.diagnostics_ohne_fehler = False
         # True für jede Antwort, oder eine Liste: je Antwort der nächste Wert, danach False
         self.need_full: bool | list[bool] = False
         # (Status, Fehlercode, Header) nur für /state, DELETE und Anmeldung einzeln einstellbar
@@ -470,7 +493,8 @@ class FakeSpooly:
         if method == "POST" and path == "/lan/diagnostics":
             if (
                 not isinstance(data, dict)
-                or set(data) != BETRIEB_KEYS
+                or set(data) - {"fehler"} != BETRIEB_KEYS
+                or ("fehler" in data and (self.diagnostics_ohne_fehler or not _fehler_ok(data["fehler"])))
                 or not all(isinstance(p, dict) and set(p) == BETRIEB_DRUCKER_KEYS for p in data["printers"])
                 or not all(isinstance(v, int) for p in data["printers"] for v in p["counters"].values())
             ):

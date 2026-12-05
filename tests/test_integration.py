@@ -16,7 +16,7 @@ from pytest_homeassistant_custom_component.components.diagnostics import get_dia
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.spooly import async_remove_config_entry_device
-from custom_components.spooly.api import SpoolyClient
+from custom_components.spooly.api import SpoolyClient, SpoolyError
 from custom_components.spooly.config_flow import key_id
 from custom_components.spooly.const import DEFAULT_URL, DOMAIN, UPDATE_INTERVAL
 from custom_components.spooly.coordinator import slot_key
@@ -294,6 +294,18 @@ async def test_diagnostics_hide_key(hass: HomeAssistant, hass_client, aioclient_
     assert spool["title"] not in dump
     assert result["entry"]["api_key"] == "**REDACTED**"
     assert len(result["spools"]) == 1
+
+
+async def test_diagnostics_show_request_errors(
+    hass: HomeAssistant, hass_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    entry, fake = await setup_entry(hass, aioclient_mock)
+    fake.fail(500, "boom")
+    with pytest.raises(SpoolyError):
+        await entry.runtime_data.client.get_me()
+    fake.recover()
+    result = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    assert result["request_errors"] == [{"abruf": "GET /me", "status": 500, "code": "boom", "anzahl": 1}]
 
 
 async def test_key_is_not_logged(

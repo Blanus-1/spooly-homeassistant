@@ -288,15 +288,26 @@ class LanManager:
 
     async def async_send_operating_data(self) -> bool:
         """Eine Zeile je Drucker: Modell, Firmware, Verbindung und Zähler. Nie ein Fehler nach außen."""
-        if self._betrieb_aus or not self.drucker or not self._entry.options.get(CONF_OPERATING_DATA, True):
+        if self._betrieb_aus or not self._entry.options.get(CONF_OPERATING_DATA, True):
             return False
         body = {
             "integration_version": VERSION,
             "ha_version": HA_VERSION,
             "printers": [d.betrieb() for d in self.drucker.values()],
         }
+        fehler = self._client.fehler_liste()
+        if fehler:
+            body["fehler"] = fehler
         try:
-            await self._client.send_lan_diagnostics(body)
+            try:
+                await self._client.send_lan_diagnostics(body)
+                self._client.fehler_zuruecksetzen(fehler)
+            except SpoolyHttpError as err:
+                if err.status != 422 or not fehler:
+                    raise
+                # ein älterer Server kennt das Feld "fehler" noch nicht: ohne erneut, die Zähler bleiben
+                del body["fehler"]
+                await self._client.send_lan_diagnostics(body)
         except (SpoolyApiDisabledError, SpoolyScopeError):
             self._betrieb_aus = True
             return False

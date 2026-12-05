@@ -65,11 +65,11 @@ async def tick(hass: HomeAssistant) -> None:
 
 
 def lan_paths(fake: FakeSpooly) -> list[str]:
-    return [p for _, p, _ in fake.requests if p.startswith("/lan/")]
+    return [p for _, p, _ in fake.requests if p.startswith("/lan/") and p != "/lan/diagnostics"]
 
 
 def lan_writes(fake: FakeSpooly) -> list[tuple[str, str]]:
-    return [(m, p) for m, p, _ in fake.writes if p.startswith("/lan/")]
+    return [(m, p) for m, p, _ in fake.writes if p.startswith("/lan/") and p != "/lan/diagnostics"]
 
 
 async def test_option_off_does_nothing(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:

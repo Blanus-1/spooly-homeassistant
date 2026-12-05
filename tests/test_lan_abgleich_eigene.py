@@ -148,7 +148,7 @@ async def test_option_off_and_no_subentry_does_nothing(hass: HomeAssistant, aioc
     with patch(PATCH_READ) as read:
         _, fake = await setup(hass, aioclient_mock, lan, subs=[])
         await run(hass)
-    assert [p for _, p, _ in fake.requests if p.startswith("/lan/")] == []
+    assert [p for _, p, _ in fake.requests if p.startswith("/lan/") and p != "/lan/diagnostics"] == []
     read.assert_not_called()
 
 
