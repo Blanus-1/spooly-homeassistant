@@ -22,6 +22,8 @@ CONF_ACCESS_CODE = "access_code"
 CONF_MODEL = "model"
 CONF_CERTS = "certs"
 CONF_RECORD_PRINTS = "record_prints"
+# Bambu: der Drucker läuft in Spooly über das Bambu-Konto und Home Assistant liest nur mit
+CONF_CLOUD = "cloud"
 # Klipper: Moonraker im Heimnetz, Port 7125, der API-Key ist freiwillig (CONF_API_KEY), die Kennung bei Spooly würfelt die Integration
 CONF_PORT = "port"
 CONF_PRINTER_KEY = "key"
@@ -57,7 +59,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.8.0b1"
+VERSION = "0.8.0b2"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 
