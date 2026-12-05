@@ -59,7 +59,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.8.0b2"
+VERSION = "0.8.0b3"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 
