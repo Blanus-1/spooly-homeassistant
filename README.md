@@ -9,7 +9,7 @@ Zeigt deine Spulen und Slots aus [Spooly](https://spooly.eu) in Home Assistant a
 - **Je Spule ein Gerät** (`#Nummer Name`, ohne Nummer nur der Name) mit
   - Sensor **Restgewicht** in Gramm. Attribute: Hersteller, Material (mit Variante wie PLA Basic), Finish, Farbe, Farbname, Lagerort (`location`, dazu `location_id` und `place`), Spulengröße, Leergewicht und Füllstand in Prozent.
   - Binärsensor **Niedrig**. Er ist an, wenn Spooly die Spule als niedrig oder kritisch meldet (Attribut `level`). Die Schwellen stellst du in Spooly ein, die Integration rechnet nichts selbst.
-  - Sensor **Feuchte** mit `Trocken`, `Gut`, `Warnung`, `Kritisch` oder `Trocknet`, so wie Spooly sie schätzt. Attribute: `estimated_percent` (geschätzte Feuchte in Prozent) und `last_dried` (zuletzt getrocknet). Ohne Schätzung bleibt der Zustand leer.
+  - Sensor **Feuchte** mit `Trocken`, `Gut`, `Bald trocknen`, `Kritisch` oder `Trocknet`, so wie Spooly sie schätzt. Attribute: `estimated_percent` (geschätzte Feuchte in Prozent) und `last_dried` (zuletzt getrocknet). Ohne Schätzung bleibt der Zustand leer.
 - **Je Drucker ein Gerät** mit einem Sensor pro Slot. Der Zustand ist der Name der Spule im Slot, bei leerem Slot `unbekannt`. Attribute: Spulen-ID, Nummer, Material, Farbe und `slot_id` (nur mit aktivem Slot-Autopilot).
 - **Je Drucker aus der Wartung ein Gerät** (dasselbe wie für seine Slots) mit
   - einem Sensor **Fällige Wartungen** (Anzahl, Attribut `soon_count` für „bald fällig“),
@@ -132,7 +132,7 @@ Shows your spools and printer slots from [Spooly](https://spooly.eu) in Home Ass
 - **One device per spool** (`#number name`, just the name without a number) with
   - a **Remaining weight** sensor in grams. Attributes: manufacturer, material (with its variant such as PLA Basic), finish, color, color name, location (`location`, plus `location_id` and `place`), spool size, empty spool weight and fill level in percent.
   - a **Low** binary sensor. It is on when Spooly reports the spool as low or critical (attribute `level`). You set the thresholds in Spooly, the integration calculates nothing itself.
-  - a **Moisture** sensor with `Dry`, `Good`, `Warning`, `Critical` or `Drying`, as Spooly estimates it. Attributes: `estimated_percent` (estimated moisture in percent) and `last_dried`. Without an estimate the state stays empty.
+  - a **Moisture** sensor with `Dry`, `Good`, `Dry soon`, `Critical` or `Drying`, as Spooly estimates it. Attributes: `estimated_percent` (estimated moisture in percent) and `last_dried`. Without an estimate the state stays empty.
 - **One device per printer** with a sensor per slot. The state is the name of the spool in the slot, `unknown` for an empty slot. Attributes: spool id, number, material, color and `slot_id` (only with the slot autopilot active).
 - **One device per printer from the maintenance plan** (the same one that holds its slots) with
   - a **Due maintenance** sensor (count, attribute `soon_count` for "due soon"),

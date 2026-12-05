@@ -465,7 +465,7 @@
         "state": {
           "dry": "Trocken",
           "good": "Gut",
-          "warning": "Warnung",
+          "warning": "Bald trocknen",
           "critical": "Kritisch",
           "drying": "Trocknet"
         }

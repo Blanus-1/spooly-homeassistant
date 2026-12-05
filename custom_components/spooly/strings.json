@@ -465,7 +465,7 @@
         "state": {
           "dry": "Dry",
           "good": "Good",
-          "warning": "Warning",
+          "warning": "Dry soon",
           "critical": "Critical",
           "drying": "Drying"
         }
