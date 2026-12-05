@@ -673,8 +673,12 @@ def test_every_key_used_in_code_has_a_text() -> None:
     assert "klipper_none_found" in printer["error"]
     for text in (flow, klipper, creality, prusa):
         assert "_worte" not in text and "async_get_translations" not in text
-    # ein Abbruch ist rot gemeint: jeder Grund beginnt mit dem Ergebnis, nur der Erfolg nicht
+    # ein Abbruch ist rot gemeint: jeder Grund beginnt mit dem Ergebnis, nur der Erfolg nicht.
+    # Ausnahme cloud_active: der Drucker läuft schon über das Bambu-Konto, das ist kein Fehler
     for name, grund in (("abort", printer["abort"]), ("fix_flow", issue["abort"])):
         for key, text in grund.items():
+            if key == "cloud_active":
+                assert text.startswith("**Already connected.** "), (name, key)
+                continue
             assert text.startswith(("**Not added.** ", "**That did not work.** ")), (name, key)
     assert printer["create_entry"]["default"].startswith("**Added.** ")

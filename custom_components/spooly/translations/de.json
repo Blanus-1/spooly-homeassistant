@@ -338,7 +338,7 @@
         "klipper_none_found": "Spooly hat keinen Klipper-Drucker im Heimnetz gefunden. Gib die Adresse selbst ein."
       },
       "abort": {
-        "cloud_active": "**Nicht hinzugefügt.** {name} meldet sich noch über dein Bambu-Konto, Spooly liest ihn dort schon. Soll er ganz über Home Assistant laufen, stell ihn am Display auf „Nur LAN“ und versuch es in ein paar Minuten noch einmal.",
+        "cloud_active": "**Läuft schon.** {name} ist über dein Bambu-Konto mit Spooly verbunden, Drucke, Plätze und Verbrauch kommen dort bereits an. Hier musst du nichts tun. Drucke, die du am Display oder von der Speicherkarte startest, liest Home Assistant trotzdem nach, solange in den Einstellungen der Integration „Drucker im Heimnetz mitlesen“ an ist. Hinzufügen brauchst du einen Bambu hier nur, wenn er im LAN-Modus läuft („Nur LAN“ am Display).",
         "printer_limit": "**Nicht hinzugefügt.** Mehr als 20 Drucker über Home Assistant gehen je Konto nicht.",
         "not_enabled": "**Nicht hinzugefügt.** Drucker im Heimnetz sind für dein Konto noch nicht freigeschaltet. Spooly gibt jeden Hersteller erst frei, wenn er an einem echten Drucker getestet ist.",
         "entry_not_loaded": "**Hat nicht geklappt.** Die Spooly-Integration ist gerade nicht geladen.",
@@ -400,7 +400,7 @@
           }
         },
         "abort": {
-          "cloud_active": "**Nicht hinzugefügt.** {name} meldet sich noch über dein Bambu-Konto, Spooly liest ihn dort schon. Soll er ganz über Home Assistant laufen, stell ihn am Display auf „Nur LAN“ und versuch es in ein paar Minuten noch einmal.",
+          "cloud_active": "**Läuft schon.** {name} ist über dein Bambu-Konto mit Spooly verbunden, Drucke, Plätze und Verbrauch kommen dort bereits an. Hier musst du nichts tun. Drucke, die du am Display oder von der Speicherkarte startest, liest Home Assistant trotzdem nach, solange in den Einstellungen der Integration „Drucker im Heimnetz mitlesen“ an ist. Hinzufügen brauchst du einen Bambu hier nur, wenn er im LAN-Modus läuft („Nur LAN“ am Display).",
           "printer_limit": "**Nicht hinzugefügt.** Mehr als 20 Drucker über Home Assistant gehen je Konto nicht.",
           "not_enabled": "**Nicht hinzugefügt.** Drucker im Heimnetz sind für dein Konto noch nicht freigeschaltet. Spooly gibt jeden Hersteller erst frei, wenn er an einem echten Drucker getestet ist.",
           "entry_not_loaded": "**Hat nicht geklappt.** Die Spooly-Integration ist gerade nicht geladen.",

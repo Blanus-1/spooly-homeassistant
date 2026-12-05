@@ -338,7 +338,7 @@
         "klipper_none_found": "Spooly found no Klipper printer in your home network. Enter the address yourself."
       },
       "abort": {
-        "cloud_active": "**Not added.** {name} still reports through your Bambu account, and Spooly already reads it there. To run it fully through Home Assistant, switch it to LAN Only on the display and try again in a few minutes.",
+        "cloud_active": "**Already connected.** {name} is connected to Spooly through your Bambu account, so prints, slots and usage already arrive there. You don't need to do anything here. Home Assistant still reads prints you start on the display or from the memory card, as long as “Read printers on the home network” is on in the integration settings. You only add a Bambu printer here when it runs in LAN mode (LAN Only on the display).",
         "printer_limit": "**Not added.** No more than 20 printers per account can run through Home Assistant.",
         "not_enabled": "**Not added.** Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
         "entry_not_loaded": "**That did not work.** The Spooly integration is not loaded right now.",
@@ -400,7 +400,7 @@
           }
         },
         "abort": {
-          "cloud_active": "**Not added.** {name} still reports through your Bambu account, and Spooly already reads it there. To run it fully through Home Assistant, switch it to LAN Only on the display and try again in a few minutes.",
+          "cloud_active": "**Already connected.** {name} is connected to Spooly through your Bambu account, so prints, slots and usage already arrive there. You don't need to do anything here. Home Assistant still reads prints you start on the display or from the memory card, as long as “Read printers on the home network” is on in the integration settings. You only add a Bambu printer here when it runs in LAN mode (LAN Only on the display).",
           "printer_limit": "**Not added.** No more than 20 printers per account can run through Home Assistant.",
           "not_enabled": "**Not added.** Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
           "entry_not_loaded": "**That did not work.** The Spooly integration is not loaded right now.",
