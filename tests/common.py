@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+from datetime import timedelta
 import re
 from typing import Any
 
@@ -15,6 +16,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.spooly.config_flow import key_id
@@ -164,6 +166,23 @@ def make_project(n: int = 1, **extra: Any) -> dict[str, Any]:
     return project
 
 
+def make_event(
+    n: int,
+    kind: str,
+    obj: dict[str, Any] | None = None,
+    data: dict[str, Any] | None = None,
+    age: timedelta = timedelta(0),
+) -> dict[str, Any]:
+    """Ein Ereignis aus /events mit der Id n, so alt wie `age`."""
+    return {
+        "id": n,
+        "type": kind,
+        "created_at": (dt_util.utcnow() - age).isoformat(),
+        "object": obj or {},
+        "data": data or {},
+    }
+
+
 def make_task(task_id: str = "task-1", printer_id: str = "prn-1", **extra: Any) -> dict[str, Any]:
     task = {
         "id": task_id,
@@ -293,6 +312,9 @@ class FakeSpooly:
         self.orders: list[dict[str, Any]] = []
         self.projects: list[dict[str, Any]] = []
         self.prints: list[dict[str, Any]] = []
+        # Ereignisse nach Id aufsteigend; Abfragen von /events als (after, limit)
+        self.events: list[dict[str, Any]] = []
+        self.event_queries: list[tuple[str | None, str]] = []
         # Abfragen von /orders und /projects: der Wert von status
         self.order_queries: list[str] = []
         self.project_queries: list[str] = []
@@ -381,6 +403,25 @@ class FakeSpooly:
         elif path == "/prints":
             limit = int(url.query["limit"])
             body = {"items": self.prints[:limit], "total": len(self.prints), "limit": limit, "offset": 0}
+        elif path == "/events":
+            # wie der Server: ohne after nur der Stand, mit after die neueren, more heißt "nachladen"
+            if self.old_server:
+                return AiohttpClientMockResponse(method, url, status=404, json={"detail": {"code": "not_found"}})
+            if self.pro_required:
+                body = {"detail": {"code": "pro_required", "message": "Fehler"}}
+                return AiohttpClientMockResponse(method, url, status=403, json=body)
+            limit = int(url.query["limit"])
+            self.event_queries.append((url.query.get("after"), url.query["limit"]))
+            if not 1 <= limit <= 200:
+                return AiohttpClientMockResponse(method, url, status=422, json={"detail": "limit"})
+            stand = self.events[-1]["id"] if self.events else 0
+            if "after" not in url.query:
+                body = {"items": [], "cursor": stand, "more": False}
+            else:
+                after = int(url.query["after"])
+                neu = [e for e in self.events if e["id"] > after]
+                items = neu[:limit]
+                body = {"items": items, "cursor": items[-1]["id"] if items else after, "more": len(neu) > len(items)}
         elif path in ("/orders", "/projects"):
             if self.old_server:
                 return AiohttpClientMockResponse(method, url, status=404, json={"detail": {"code": "not_found"}})
