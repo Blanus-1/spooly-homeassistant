@@ -375,7 +375,7 @@
           "operating_data": "Send operating data to Spooly"
         },
         "data_description": {
-          "operating_data": "Versions, manufacturer, model, firmware, whether connected, error codes and counters. It also counts whether requests to Spooly fail (request, error code, number). Never names, address, access code or file names. Spooly deletes them after 90 days."
+          "operating_data": "Versions, manufacturer, model, firmware, whether connected, error codes and counters, plus which requests to Spooly fail (request, error code, count). Never names, address, access code or file names. Spooly deletes them after 90 days."
         }
       }
     },
