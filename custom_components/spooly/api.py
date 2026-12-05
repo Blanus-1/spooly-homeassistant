@@ -25,7 +25,7 @@ MAX_RETRY_AFTER = 3600
 BEKANNTE_SEGMENTE = frozenset(
     "me spools printers orders projects prints slots maintenance statistics locations weight refill move archive "
     "restore tasks complete snooze lan bambu klipper creality prusa jobs file not-found capabilities access-code "
-    "state diagnostics".split()
+    "state diagnostics events".split()
 )
 # mehr verschiedene Schlüssel merkt sich der Zähler nicht, so bleibt er klein
 MAX_FEHLER = 20
@@ -228,6 +228,13 @@ class SpoolyClient:
     async def get_last_print(self) -> dict[str, Any] | None:
         items = (await self._get("/prints", {"limit": 1}))["items"]
         return items[0] if items else None
+
+    async def get_events(self, after: int | None, limit: int = 100) -> dict[str, Any]:
+        """Ereignisse nach der Id `after`; ohne `after` kommt nur der aktuelle Cursor."""
+        params: dict[str, Any] = {"limit": limit}
+        if after is not None:
+            params["after"] = after
+        return await self._get("/events", params)
 
     async def get_slots(self) -> list[dict[str, Any]]:
         return (await self._get("/slots"))["items"]

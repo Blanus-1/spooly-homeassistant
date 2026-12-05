@@ -59,7 +59,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.8.0"
+VERSION = "0.9.0b1"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 
@@ -72,6 +72,10 @@ UPDATE_INTERVAL = timedelta(minutes=5)
 LIVE_INTERVAL = timedelta(minutes=1)
 # Konto, Wartung und Statistik ändern sich selten und kosten Spooly am meisten: nur stündlich und nach Aktionen
 SLOW_INTERVAL = timedelta(hours=1)
+
+# Ereignisse: ältere feuert Home Assistant nach einer Pause nicht mehr, und so viele Seiten holt ein Takt höchstens
+EVENT_MAX_AGE = timedelta(hours=1)
+EVENT_MAX_PAGES = 5
 
 # Obergrenze der API pro Seite
 PAGE_SIZE = 500
