@@ -1,4 +1,4 @@
-"""Sensoren: Restgewicht je Spule, Belegung je Slot, Wartung je Aufgabe und Drucker, Monat und Lager."""
+"""Sensoren: Restgewicht je Spule, Belegung je Slot, Wartung je Aufgabe und Drucker, Monat und Lager. Drucker, Kosten und Aufträge stehen in eigenen Dateien."""
 
 from __future__ import annotations
 
@@ -24,6 +24,8 @@ from .entity import (
     track_new_entities,
 )
 from .lan_manager import LanDrucker
+from .sensor_auftraege import setup_auftraege
+from .sensor_drucker import setup_drucker
 
 PARALLEL_UPDATES = 0
 
@@ -40,6 +42,8 @@ async def async_setup_entry(
     track_new_entities(entry, async_add_entities, lambda d: d.tasks, MaintenanceTaskSensor)
     track_new_entities(entry, async_add_entities, lambda d: d.maint_printers, MaintenanceDueSensor)
     track_new_entities(entry, async_add_entities, lambda d: d.maint_printers, PrintHoursSensor)
+    setup_drucker(entry, async_add_entities)
+    setup_auftraege(entry, async_add_entities)
 
     @callback
     def add_printer(subentry_id: str, drucker: LanDrucker) -> None:

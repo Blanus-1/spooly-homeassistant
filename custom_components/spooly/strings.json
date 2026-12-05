@@ -458,11 +458,102 @@
           "removed": "Removed in Spooly",
           "blocked": "Not enabled"
         }
+      },
+      "moisture": {
+        "name": "Moisture",
+        "state": {
+          "dry": "Dry",
+          "good": "Good",
+          "warning": "Warning",
+          "critical": "Critical",
+          "drying": "Drying"
+        }
+      },
+      "printer_state": {
+        "name": "State",
+        "state": {
+          "online": "Online",
+          "offline": "Offline"
+        }
+      },
+      "printer_progress": {
+        "name": "Progress"
+      },
+      "printer_remaining": {
+        "name": "Time remaining"
+      },
+      "printer_layer": {
+        "name": "Layer"
+      },
+      "printer_active_spool": {
+        "name": "Active spool"
+      },
+      "unit_humidity": {
+        "name": "{unit} humidity"
+      },
+      "unit_humidity_level": {
+        "name": "{unit} humidity level"
+      },
+      "unit_temperature": {
+        "name": "{unit} temperature"
+      },
+      "filament_cost_month": {
+        "name": "Filament cost this month"
+      },
+      "last_print_cost": {
+        "name": "Last print cost"
+      },
+      "orders_open": {
+        "name": "Open orders"
+      },
+      "orders_next_deadline": {
+        "name": "Next deadline"
+      },
+      "orders_overdue": {
+        "name": "Overdue orders"
+      },
+      "order_deadline": {
+        "name": "Deadline"
+      },
+      "order_progress": {
+        "name": "Progress"
+      },
+      "order_self_cost": {
+        "name": "Cost price"
+      },
+      "order_price": {
+        "name": "Price"
+      },
+      "order_profit": {
+        "name": "Profit"
+      },
+      "project_status": {
+        "name": "Status",
+        "state": {
+          "planning": "Planning",
+          "printing": "Printing",
+          "paused": "Paused"
+        }
+      },
+      "project_progress": {
+        "name": "Progress"
+      },
+      "project_prints": {
+        "name": "Prints"
+      },
+      "project_remaining": {
+        "name": "Time remaining"
+      },
+      "project_deadline": {
+        "name": "Deadline"
       }
     },
     "binary_sensor": {
       "low": {
         "name": "Low"
+      },
+      "filament_missing": {
+        "name": "Filament missing"
       }
     }
   },

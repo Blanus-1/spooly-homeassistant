@@ -458,11 +458,102 @@
           "removed": "In Spooly entfernt",
           "blocked": "Nicht freigeschaltet"
         }
+      },
+      "moisture": {
+        "name": "Feuchte",
+        "state": {
+          "dry": "Trocken",
+          "good": "Gut",
+          "warning": "Warnung",
+          "critical": "Kritisch",
+          "drying": "Trocknet"
+        }
+      },
+      "printer_state": {
+        "name": "Zustand",
+        "state": {
+          "online": "Online",
+          "offline": "Offline"
+        }
+      },
+      "printer_progress": {
+        "name": "Fortschritt"
+      },
+      "printer_remaining": {
+        "name": "Restzeit"
+      },
+      "printer_layer": {
+        "name": "Schicht"
+      },
+      "printer_active_spool": {
+        "name": "Aktive Spule"
+      },
+      "unit_humidity": {
+        "name": "{unit} Luftfeuchte"
+      },
+      "unit_humidity_level": {
+        "name": "{unit} Feuchte-Stufe"
+      },
+      "unit_temperature": {
+        "name": "{unit} Temperatur"
+      },
+      "filament_cost_month": {
+        "name": "Filamentkosten diesen Monat"
+      },
+      "last_print_cost": {
+        "name": "Kosten letzter Druck"
+      },
+      "orders_open": {
+        "name": "Offene Aufträge"
+      },
+      "orders_next_deadline": {
+        "name": "Nächste Frist"
+      },
+      "orders_overdue": {
+        "name": "Überfällige Aufträge"
+      },
+      "order_deadline": {
+        "name": "Frist"
+      },
+      "order_progress": {
+        "name": "Fortschritt"
+      },
+      "order_self_cost": {
+        "name": "Selbstkosten"
+      },
+      "order_price": {
+        "name": "Preis"
+      },
+      "order_profit": {
+        "name": "Gewinn"
+      },
+      "project_status": {
+        "name": "Status",
+        "state": {
+          "planning": "In Planung",
+          "printing": "Druckt",
+          "paused": "Pausiert"
+        }
+      },
+      "project_progress": {
+        "name": "Fortschritt"
+      },
+      "project_prints": {
+        "name": "Drucke"
+      },
+      "project_remaining": {
+        "name": "Restzeit"
+      },
+      "project_deadline": {
+        "name": "Frist"
       }
     },
     "binary_sensor": {
       "low": {
         "name": "Niedrig"
+      },
+      "filament_missing": {
+        "name": "Filament fehlt"
       }
     }
   },
