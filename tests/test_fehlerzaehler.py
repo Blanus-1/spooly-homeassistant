@@ -22,7 +22,7 @@ async def test_user_agent(hass: HomeAssistant, aioclient_mock: AiohttpClientMock
     await client.get_me()
     agent = fake.requests[0][2]["User-Agent"]
     assert agent == f"Spooly-HA/{VERSION} HomeAssistant/{HA_VERSION}"
-    assert agent.startswith("Spooly-HA/0.8.0b3 ")
+    assert agent.startswith(f"Spooly-HA/{VERSION} ")
 
 
 async def test_paths_become_templates(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
