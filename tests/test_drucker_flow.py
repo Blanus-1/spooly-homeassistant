@@ -210,6 +210,7 @@ async def test_search_way_to_subentry(hass: HomeAssistant, aioclient_mock: Aioht
         {"serial": BETA["serial"], "name": "Kinderzimmer", "model": "A1 mini", "firmware": "01.08.02.00"}
     ]
     # kein Neuladen: derselbe Coordinator, der Drucker läuft schon und hat seinen Sensor
+    await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED and entry.runtime_data is coordinator
     [lese] = netz.leser.instances
     assert (lese.ip, lese.serial, lese.code, lese.certs) == (BETA["ip"], BETA["serial"], CODE, [NEUES_ZERT])
