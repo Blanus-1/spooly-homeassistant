@@ -37,7 +37,7 @@ class Moonraker:
 
     async def get(self, pfad: str, params: dict[str, Any] | None = None) -> Any:
         try:
-            async with self._session.get(f"{self._basis}{pfad}", params=params, headers=self._kopf, timeout=ZEIT) as resp:
+            async with self._session.get(f"{self._basis}{pfad}", params=params, headers=self._kopf, timeout=ZEIT, allow_redirects=False) as resp:
                 if resp.status in (401, 403):
                     raise SchluesselFalsch
                 if resp.status != 200:

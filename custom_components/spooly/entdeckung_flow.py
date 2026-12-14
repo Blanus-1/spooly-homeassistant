@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import secrets
 from types import MappingProxyType
 from typing import Any
@@ -46,6 +47,11 @@ _LOGGER = logging.getLogger(__name__)
 
 # die Bambu-Integration aus HACS: manche Modelle lassen nur ein Programm gleichzeitig mitlesen
 BAMBU_INTEGRATION = "bambu_lab"
+
+
+def _sicher(text: str) -> str:
+    """Modell und Adresse stammen aus dem Netz und stehen im Markdown-Text der Karte: nur harmlose Zeichen."""
+    return re.sub(r"[^\w .:+-]", "", text)
 
 
 class EntdeckungsSchritte:
@@ -135,8 +141,8 @@ class EntdeckungsSchritte:
             step_id=self._bestaetigen_schritt(),
             data_schema=self.add_suggested_values_to_schema(vol.Schema(felder), {CONF_NAME: self._name}),
             description_placeholders={
-                "model": self._fund.get("model") or ("Bambu Lab" if self._bambu else "Klipper"),
-                "address": adresse,
+                "model": _sicher(self._fund.get("model") or ("Bambu Lab" if self._bambu else "Klipper")),
+                "address": _sicher(adresse),
             },
             errors=fehler,
         )
@@ -238,7 +244,7 @@ class EntdeckungsSchritte:
         return self.async_show_form(
             step_id="discovery_record",
             data_schema=schema,
-            description_placeholders={"model": self._model or self._name},
+            description_placeholders={"model": _sicher(self._model or self._name)},
             errors=fehler,
         )
 
