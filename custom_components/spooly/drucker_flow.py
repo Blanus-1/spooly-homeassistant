@@ -251,7 +251,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
 
     async def _suche(self) -> list[dict[str, Any]]:
         try:
-            funde = await self.hass.async_add_executor_job(suche)
+            funde = await self.hass.async_add_executor_job(suche, 6.0, True)
         except Exception as err:  # noqa: BLE001 - eine misslungene Suche heißt nur: nichts gefunden
             _LOGGER.debug("Printer search failed: %s", type(err).__name__)
             return []
