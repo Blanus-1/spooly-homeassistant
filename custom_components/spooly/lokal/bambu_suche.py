@@ -31,6 +31,7 @@ MODELLE = {
     "N1": "A1 mini",
     "N2S": "A1",
     "O1D": "H2D",
+    "N7": "P2S",
 }
 
 
