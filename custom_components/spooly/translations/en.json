@@ -58,7 +58,7 @@
       },
       "discovery_confirm": {
         "title": "Add printer",
-        "description": "Spooly found a printer in your home network.\n\n**{model}**\n\n- Address: {address}\n\nHome Assistant reads it directly in your home network. Access data stays in Home Assistant, Spooly never receives it.",
+        "description": "Home Assistant found a printer on your home network.\n\n**{model}**\n\n- Address: {address}\n\nHome Assistant reads it directly on your home network. Access data stays in Home Assistant, Spooly never receives it.",
         "data": {
           "name": "Name in Spooly",
           "access_code": "Access code",
@@ -71,7 +71,7 @@
       },
       "discovery_confirm_konto": {
         "title": "Add printer",
-        "description": "Spooly found a printer in your home network.\n\n**{model}**\n\n- Address: {address}\n\nHome Assistant reads it directly in your home network. Access data stays in Home Assistant, Spooly never receives it.\n\nThe Bambu Lab integration is set up in Home Assistant. Some models only let one program read along at a time. If it does not work, the Bambu account takes over again.",
+        "description": "Home Assistant found a printer on your home network.\n\n**{model}**\n\n- Address: {address}\n\nHome Assistant reads it directly on your home network. Access data stays in Home Assistant, Spooly never receives it.\n\nThe Bambu Lab integration is set up in Home Assistant. Some models only let one program read along at a time. If it does not work, the Bambu account takes over again for a printer in your Bambu account.",
         "data": {
           "name": "Name in Spooly",
           "access_code": "Access code"
@@ -423,11 +423,11 @@
         "description": "After a local print, Home Assistant reads the print file from the Bambu printer and reports the filament used per color to Spooly. The printer is never controlled.",
         "data": {
           "local_bambu": "Read printers on the home network",
-          "discover_printers": "Offer printers found in the home network",
+          "discover_printers": "Offer printers found on the home network",
           "operating_data": "Send operating data to Spooly"
         },
         "data_description": {
-          "discover_printers": "Home Assistant listens for Bambu and Klipper printers in your home network and offers them under Discovered. Nothing is sent to Spooly and nothing is set up until you confirm.",
+          "discover_printers": "Home Assistant listens for Bambu and Klipper printers on your home network and offers them under Discovered. Nothing is sent to Spooly and nothing is set up until you confirm.",
           "operating_data": "Versions, manufacturer, model, firmware, whether connected, error codes and counters, plus which requests to Spooly fail (request, error code, count). Never names, address, access code or file names. Spooly deletes them after 90 days."
         }
       }

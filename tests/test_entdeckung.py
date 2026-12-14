@@ -37,6 +37,7 @@ INSTANZ = "custom_components.spooly.entdeckung.async_get_async_instance"
 LESEN = "custom_components.spooly.drucker_flow.einmal_lesen"
 SERVER_CODE = "vonspooly1"
 CLOUD = {**GEPRUEFT, "connect": "cloud"}
+CS = CLOUD["serial"]
 KONFIG = STRINGS["config"]
 
 
@@ -265,8 +266,8 @@ async def test_confirmed_address_adds_the_printer_without_input(
         [CLOUD],
         bambu_cloud=True,
         register_cloud=True,
-        access_codes={S: SERVER_CODE},
-        lan_ips={S: CLOUD["ip"]},
+        access_codes={CS: SERVER_CODE},
+        lan_ips={CS: CLOUD["ip"]},
     )
     # Abrufe erst beim Absenden
     assert fake.access_code_requests == []
@@ -302,7 +303,7 @@ async def test_confirmed_address_adds_the_printer_without_input(
 
 @pytest.mark.parametrize(
     "attrs",
-    [{"lan_ips": {}}, {"lan_ips": {S: "192.168.1.99"}}, {"access_codes": {}}, {"access_code_error": (503, "not_ready")}],
+    [{"lan_ips": {}}, {"lan_ips": {CS: "192.168.1.99"}}, {"access_codes": {}}, {"access_code_error": (503, "not_ready")}],
     ids=["adresse_unbekannt", "andere_adresse", "kein_code", "nicht_bereit"],
 )
 async def test_unconfirmed_address_asks_for_the_code(
@@ -314,7 +315,7 @@ async def test_unconfirmed_address_asks_for_the_code(
         netz,
         [CLOUD],
         bambu_cloud=True,
-        **{"access_codes": {S: SERVER_CODE}, "lan_ips": {S: CLOUD["ip"]}, **attrs},
+        **{"access_codes": {CS: SERVER_CODE}, "lan_ips": {CS: CLOUD["ip"]}, **attrs},
     )
     result = await weiter(hass, result, {"name": "Werkstatt"})
     assert result["step_id"] == "discovery_confirm" and result["errors"] == {"access_code": "code_missing"}
@@ -326,7 +327,7 @@ async def test_unconfirmed_address_asks_for_the_code(
     result = await weiter(hass, result, {"name": "Werkstatt", "access_code": CODE})
     assert result["reason"] == "printer_added"
     netz.lesen.assert_called_once_with(CLOUD["ip"], CLOUD["serial"], CODE)
-    assert fake.access_code_requests == [S]
+    assert fake.access_code_requests == [CS]
     [sub] = entry.subentries.values()
     assert sub.data["access_code"] == CODE
 
@@ -334,7 +335,7 @@ async def test_unconfirmed_address_asks_for_the_code(
 async def test_lan_mode_asks_for_the_code_from_the_start(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
 ) -> None:
-    entry, fake, result = await bis_karte(hass, aioclient_mock, netz, bambu_cloud=True, access_codes={S: SERVER_CODE})
+    entry, fake, result = await bis_karte(hass, aioclient_mock, netz, bambu_cloud=True, access_codes={CS: SERVER_CODE})
     assert felder(result) == {"name", "access_code"}
     # ohne Code nicht, und Spooly wird nicht gefragt
     result = await weiter(hass, result, {"name": "Werkstatt", "access_code": ""})

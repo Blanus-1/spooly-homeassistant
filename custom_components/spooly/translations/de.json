@@ -58,7 +58,7 @@
       },
       "discovery_confirm": {
         "title": "Drucker hinzufügen",
-        "description": "Spooly hat einen Drucker in deinem Heimnetz gefunden.\n\n**{model}**\n\n- Adresse: {address}\n\nHome Assistant liest ihn direkt im Heimnetz. Zugangsdaten bleiben in Home Assistant, Spooly bekommt sie nie.",
+        "description": "Home Assistant hat einen Drucker in deinem Heimnetz gefunden.\n\n**{model}**\n\n- Adresse: {address}\n\nHome Assistant liest ihn direkt im Heimnetz. Zugangsdaten bleiben in Home Assistant, Spooly bekommt sie nie.",
         "data": {
           "name": "Name in Spooly",
           "access_code": "Zugangscode",
@@ -71,7 +71,7 @@
       },
       "discovery_confirm_konto": {
         "title": "Drucker hinzufügen",
-        "description": "Spooly hat einen Drucker in deinem Heimnetz gefunden.\n\n**{model}**\n\n- Adresse: {address}\n\nHome Assistant liest ihn direkt im Heimnetz. Zugangsdaten bleiben in Home Assistant, Spooly bekommt sie nie.\n\nDie Integration Bambu Lab ist in Home Assistant eingerichtet. Manche Modelle lassen nur ein Programm gleichzeitig mitlesen. Klappt es nicht, übernimmt wieder das Bambu-Konto.",
+        "description": "Home Assistant hat einen Drucker in deinem Heimnetz gefunden.\n\n**{model}**\n\n- Adresse: {address}\n\nHome Assistant liest ihn direkt im Heimnetz. Zugangsdaten bleiben in Home Assistant, Spooly bekommt sie nie.\n\nDie Integration Bambu Lab ist in Home Assistant eingerichtet. Manche Modelle lassen nur ein Programm gleichzeitig mitlesen. Klappt es nicht, übernimmt bei einem Drucker im Bambu-Konto wieder das Konto.",
         "data": {
           "name": "Name in Spooly",
           "access_code": "Zugangscode"

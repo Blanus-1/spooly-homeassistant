@@ -1,6 +1,6 @@
 """Bambu- und Klipper-Drucker im Heimnetz suchen und Home Assistant als „Neu entdeckt“ anbieten.
 
-Nur zuhören, es wird nichts gesendet. Eingerichtet wird erst, wenn der Nutzer die Karte bestätigt (siehe entdeckung_flow).
+An Spooly geht dabei nichts. Eingerichtet wird erst, wenn der Nutzer die Karte bestätigt (siehe entdeckung_flow).
 """
 
 from __future__ import annotations

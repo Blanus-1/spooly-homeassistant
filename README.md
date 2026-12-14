@@ -88,7 +88,7 @@ Mehr dazu in der [Doku](https://spooly.eu/docs/home-assistant/printers).
 
 ## Drucker werden gefunden
 
-Ab 0.9.0 sucht die Integration im Heimnetz selbst nach Bambu-Lab- und Klipper-Druckern (Moonraker). Zwei Minuten nach dem Start und dann einmal pro Stunde hört sie nur zu, gesendet wird dabei nichts. Gefundene Drucker, die noch nicht eingerichtet sind, erscheinen unter **Neu entdeckt**. Ein Klick auf **Hinzufügen** richtet sie ein, genau wie über **Drucker hinzufügen**. **Ignorieren** blendet einen Drucker dauerhaft aus.
+Ab 0.9.0 sucht die Integration im Heimnetz selbst nach Bambu-Lab- und Klipper-Druckern (Moonraker). Das passiert zwei Minuten nach dem Start und dann einmal pro Stunde, an Spooly geht dabei nichts. Gefundene Drucker, die noch nicht eingerichtet sind, erscheinen unter **Neu entdeckt**. Ein Klick auf **Hinzufügen** richtet sie ein, genau wie über **Drucker hinzufügen**. **Ignorieren** blendet einen Drucker dauerhaft aus.
 
 - Bambu: Läuft der Drucker in Spooly über dein Bambu-Konto, holt Home Assistant den Zugangscode von Spooly, aber nur wenn der Drucker über die Bambu-Cloud dieselbe Adresse meldet, unter der Home Assistant ihn gefunden hat. Sonst gibst du den Code selbst ein. Im LAN-Modus gibst du ihn immer selbst ein.
 - Klipper: Falls dein Drucker einen API-Key verlangt, fragt das Formular danach.
@@ -253,13 +253,13 @@ More in the [docs](https://spooly.eu/en/docs/home-assistant/printers).
 
 ## Printers are found
 
-From 0.9.0 the integration looks for Bambu Lab and Klipper (Moonraker) printers on your home network by itself. Two minutes after startup and then once an hour it only listens, nothing is sent. Printers it finds that are not set up yet show up under **Discovered**. Click **Add** to set one up, just like with **Add printer**. **Ignore** hides a printer for good.
+From 0.9.0 the integration looks for Bambu Lab and Klipper (Moonraker) printers on your home network by itself. This happens two minutes after startup and then once an hour, nothing goes to Spooly. Printers it finds that are not set up yet show up under **Discovered**. Click **Add** to set one up, just like with **Add printer**. **Ignore** hides a printer for good.
 
 - Bambu: If the printer runs in Spooly through your Bambu account, Home Assistant gets the access code from Spooly, but only if the printer reports the same address through the Bambu cloud as the one Home Assistant found it at. Otherwise you enter the code yourself. In LAN mode you always enter it yourself.
 - Klipper: If your printer asks for an API key, the form asks for it.
 - Creality and Prusa stay with adding by hand.
 - Only the first Spooly account in Home Assistant searches.
-- Switch it off in the options under "Offer printers found in the home network". Then there is no search and no cards.
+- Switch it off in the options under "Offer printers found on the home network". Then there is no search and no cards.
 
 The operating data also carries numbers about the search (how many printers were found and how many of them were new) and how often reading local prints ended with which result. No names, addresses or serial numbers.
 
