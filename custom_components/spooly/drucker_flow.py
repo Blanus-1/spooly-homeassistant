@@ -6,13 +6,21 @@ Adresse, Zugangscode, Zertifikat und Seriennummer stehen in keinem Log und keine
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntryState, ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigSubentryFlow,
+    SubentryFlowResult,
+)
 from homeassistant.const import CONF_NAME
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
 from .api import (
@@ -46,7 +54,7 @@ from .const import (
 from .drucker_flow_creality import CrealitySchritte
 from .drucker_flow_klipper import PASSWORD, KlipperSchritte
 from .drucker_flow_prusa import PrusaSchritte
-from .lan_manager import vendor_von
+from .lan_manager import drucker_subentries, vendor_von
 from .lokal.bambu_mqtt import SERIAL, CodeFalsch, KeineDaten, NichtErreichbar, ZertifikatAnders, einmal_lesen
 from .lokal.bambu_stand import zusammenfassung
 from .lokal.bambu_suche import suche
@@ -89,6 +97,53 @@ async def anmelden(
     return None
 
 
+async def bambu_lesen(hass: HomeAssistant, ip: str, serial: str, code: str) -> tuple[dict[str, Any], dict[str, str]]:
+    """Liest den Drucker einmal. (Lesung, {}) bei Erfolg, sonst ({}, Fehler fürs Formular)."""
+    try:
+        lesung = await hass.async_add_executor_job(einmal_lesen, ip, serial, code)
+    except CodeFalsch:
+        return {}, {CONF_ACCESS_CODE: "wrong_code"}
+    except (NichtErreichbar, ZertifikatAnders):
+        return {}, {CONF_HOST: "cannot_reach"}
+    except KeineDaten:
+        return {}, {"base": "no_data"}
+    except Exception as err:  # noqa: BLE001 - nur der Typ ins Log, die Meldung könnte eine Adresse enthalten
+        _LOGGER.warning("Reading the printer failed (%s)", type(err).__name__)
+        return {}, {"base": "unknown"}
+    return lesung, {}
+
+
+def adresse_gleich(lan_ip: str | None, ip: str) -> bool:
+    """Passt die Adresse, die der Drucker über die Bambu-Cloud meldet, zur gefundenen? Unbekannt (None) heißt nein."""
+    if not lan_ip:
+        return False
+    try:
+        return ipaddress.ip_address(lan_ip) == ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+
+
+def bambu_vorhanden(entry: ConfigEntry) -> set[str]:
+    """Die Seriennummern (groß geschrieben) der Drucker, die dieser Eintrag schon liest."""
+    return {sub.data[CONF_SERIAL].upper() for sub in drucker_subentries(entry, VENDOR_BAMBU).values()}
+
+
+def bambu_daten(
+    serial: str, ip: str, code: str, model: str | None, certs: list[str], aufzeichnen: bool, cloud: bool
+) -> dict[str, Any]:
+    """Die Daten des Unter-Eintrags eines neuen Bambu-Druckers."""
+    return {
+        CONF_VENDOR: VENDOR_BAMBU,
+        CONF_SERIAL: serial,
+        CONF_HOST: ip,
+        CONF_ACCESS_CODE: code,
+        CONF_MODEL: model,
+        CONF_CERTS: certs,
+        CONF_RECORD_PRINTS: RECORD_PRINTS if aufzeichnen else 0,
+        **({CONF_CLOUD: True} if cloud else {}),
+    }
+
+
 class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, ConfigSubentryFlow):
     """Ein Drucker als Unter-Eintrag, neu oder neu verbunden (Adresse, Code, Zertifikat)."""
 
@@ -123,9 +178,6 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         if self._get_entry().state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="entry_not_loaded")
         return None
-
-    def _vorhandene(self) -> set[str]:
-        return {sub.data.get(CONF_SERIAL, "").upper() for sub in self._get_entry().subentries.values()}
 
     # Hersteller
 
@@ -203,7 +255,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
         except Exception as err:  # noqa: BLE001 - eine misslungene Suche heißt nur: nichts gefunden
             _LOGGER.debug("Printer search failed: %s", type(err).__name__)
             return []
-        vorhanden = self._vorhandene()
+        vorhanden = bambu_vorhanden(self._get_entry())
         return [f for f in funde if f["serial"].upper() not in vorhanden]
 
     async def async_step_search(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -230,7 +282,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
                 # Drucker am Bambu-Konto: Code von Spooly holen und gleich lesen, sonst das Formular
                 # shortcut: die Adresse aus der Suche gilt ungeprüft wie beim Eintippen (siehe einmal_lesen), bei Bedarf die Seriennummer im Zertifikat prüfen
                 self._host, self._serial, self._formular = self._fund["ip"], self._fund["serial"], "details"
-                if await self._code_holen() and await self._host_aufloesen(self._host):
+                if await self._code_holen(self._host) and await self._host_aufloesen(self._host):
                     return await self.async_step_check()
             return await self.async_step_details()
         optionen = []
@@ -269,12 +321,16 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             return False
         return True
 
-    async def _code_holen(self) -> bool:
-        """Holt den Zugangscode bei Spooly. False, wenn Spooly ihn nicht liefert (kein Konto, nicht bereit, alter Server)."""
+    async def _code_holen(self, ip: str) -> bool:
+        """Holt den Zugangscode bei Spooly. False, wenn Spooly ihn nicht liefert (kein Konto, nicht bereit, alter Server)
+        oder der Drucker über das Bambu-Konto eine andere Adresse meldet: dorthin geht der Code nicht."""
         try:
-            self._code = await self._client.get_bambu_access_code(self._serial)
+            self._code, lan_ip = await self._client.get_bambu_access_code(self._serial)
         except SpoolyError as err:
             _LOGGER.debug("Spooly gave no access code (%s)", type(err).__name__)
+            return False
+        if lan_ip and not adresse_gleich(lan_ip, ip):
+            self._code = ""
             return False
         return True
 
@@ -288,14 +344,14 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             self._host, self._serial = host, serial
             if manuell and not SERIAL.match(serial):
                 fehler[CONF_SERIAL] = "invalid_serial"
-            elif serial.upper() in self._vorhandene():
+            elif serial.upper() in bambu_vorhanden(self._get_entry()):
                 return self.async_abort(reason="already_configured")
             elif not await self._host_aufloesen(host):
                 fehler[CONF_HOST] = "invalid_host"
             else:
                 self._code = user_input.get(CONF_ACCESS_CODE, "").strip()
                 # leer heißt bei Spooly nachfragen, wenn der Drucker am Bambu-Konto laufen kann
-                if self._code or (self._cloud and await self._code_holen()):
+                if self._code or (self._cloud and await self._code_holen(self._ip)):
                     return await self.async_step_check()
                 fehler[CONF_ACCESS_CODE] = "code_missing"
         else:
@@ -317,21 +373,8 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
     # Einmal lesen
 
     async def _lesen(self) -> dict[str, str]:
-        """Liest den Drucker einmal. Leer bei Erfolg, sonst die Fehler fürs Formular."""
-        try:
-            self._lesung = await self.hass.async_add_executor_job(
-                einmal_lesen, self._ip, self._serial, self._code
-            )
-        except CodeFalsch:
-            return {CONF_ACCESS_CODE: "wrong_code"}
-        except (NichtErreichbar, ZertifikatAnders):
-            return {CONF_HOST: "cannot_reach"}
-        except KeineDaten:
-            return {"base": "no_data"}
-        except Exception as err:  # noqa: BLE001 - nur der Typ ins Log, die Meldung könnte eine Adresse enthalten
-            _LOGGER.warning("Reading the printer failed (%s)", type(err).__name__)
-            return {"base": "unknown"}
-        return {}
+        self._lesung, fehler = await bambu_lesen(self.hass, self._ip, self._serial, self._code)
+        return fehler
 
     async def async_step_check(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if self._task is None:
@@ -433,16 +476,15 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             return self.async_abort(reason=fehler, description_placeholders={"name": self._name})
         return self.async_create_entry(
             title=self._name,
-            data={
-                CONF_VENDOR: VENDOR_BAMBU,
-                CONF_SERIAL: self._serial,
-                CONF_HOST: self._ip,
-                CONF_ACCESS_CODE: self._code,
-                CONF_MODEL: self._model,
-                CONF_CERTS: self._lesung["certs"],
-                CONF_RECORD_PRINTS: RECORD_PRINTS if self._record else 0,
-                **({CONF_CLOUD: True} if self._antwort.get("cloud") is True else {}),
-            },
+            data=bambu_daten(
+                self._serial,
+                self._ip,
+                self._code,
+                self._model,
+                self._lesung["certs"],
+                self._record,
+                self._antwort.get("cloud") is True,
+            ),
             unique_id=self._serial,
             description_placeholders={"name": self._name},
         )
@@ -466,7 +508,7 @@ class PrinterSubentryFlow(PrusaSchritte, CrealitySchritte, KlipperSchritte, Conf
             self._host = user_input[CONF_HOST].strip()
             if await self._host_aufloesen(self._host):
                 self._code = user_input.get(CONF_ACCESS_CODE, "").strip()
-                if self._code or (self._cloud and await self._code_holen()):
+                if self._code or (self._cloud and await self._code_holen(self._ip)):
                     return await self.async_step_check()
                 fehler[CONF_ACCESS_CODE] = "code_missing"
             else:

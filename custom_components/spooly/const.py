@@ -12,6 +12,8 @@ CONF_URL = "url"
 CONF_LOCAL_BAMBU = "local_bambu"
 # Option: anonyme Betriebsdaten der lokalen Drucker an Spooly schicken (Standard an)
 CONF_OPERATING_DATA = "operating_data"
+# Option: Bambu- und Klipper-Drucker im Heimnetz suchen und als „Neu entdeckt“ anbieten (Standard an)
+CONF_DISCOVER_PRINTERS = "discover_printers"
 
 # Unter-Eintrag eines lokal gelesenen Druckers
 SUBENTRY_PRINTER = "printer"
@@ -27,6 +29,8 @@ CONF_CLOUD = "cloud"
 # Klipper: Moonraker im Heimnetz, Port 7125, der API-Key ist freiwillig (CONF_API_KEY), die Kennung bei Spooly würfelt die Integration
 CONF_PORT = "port"
 CONF_PRINTER_KEY = "key"
+# Klipper: der Hostname, den Moonraker selbst nennt; damit erkennt die Suche einen Drucker auch nach einer neuen Adresse
+CONF_HOSTNAME = "hostname"
 DEFAULT_MOONRAKER_PORT = 7125
 VENDOR_BAMBU = "bambu"
 VENDOR_KLIPPER = "klipper"
@@ -59,7 +63,7 @@ MANUAL = "manual"
 MAX_NAME = 80
 RECORD_PRINTS = 3
 
-VERSION = "0.9.0b1"
+VERSION = "0.9.0b2"
 
 DEFAULT_URL = "https://spooly.eu/api/v1"
 

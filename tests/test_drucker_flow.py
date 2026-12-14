@@ -689,6 +689,45 @@ async def test_cloud_wrong_server_code_shows_form_with_wrong_code(
     assert result["step_id"] == "result"
 
 
+async def test_cloud_pick_with_other_lan_ip_shows_the_form_and_drops_the_code(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    netz.suche.return_value = [GEPRUEFT]
+    entry, fake = await setup_lan(
+        hass,
+        aioclient_mock,
+        bambu_cloud=True,
+        access_codes={GEPRUEFT["serial"]: SERVER_CODE},
+        lan_ips={GEPRUEFT["serial"]: "192.168.1.99"},
+    )
+    result = await konto_bis_pick(hass, entry)
+    result = await configure(hass, result, {"printer": GEPRUEFT["serial"]})
+    # der Drucker meldet eine andere Adresse: der Code geht nicht dorthin, das Feld bleibt leer
+    assert result["step_id"] == "details" and suggested(result, "access_code") is None
+    netz.lesen.assert_not_called()
+    # auch mit leerem Feld holt der Dialog den Code nicht an die fremde Adresse
+    result = await configure(hass, result, {"host": GEPRUEFT["ip"]})
+    assert result["step_id"] == "details" and result["errors"] == {"access_code": "code_missing"}
+    netz.lesen.assert_not_called()
+
+
+async def test_cloud_pick_with_matching_lan_ip_reads_at_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
+) -> None:
+    netz.suche.return_value = [GEPRUEFT]
+    entry, _ = await setup_lan(
+        hass,
+        aioclient_mock,
+        bambu_cloud=True,
+        access_codes={GEPRUEFT["serial"]: SERVER_CODE},
+        lan_ips={GEPRUEFT["serial"]: GEPRUEFT["ip"]},
+    )
+    result = await konto_bis_pick(hass, entry)
+    result = await configure(hass, result, {"printer": GEPRUEFT["serial"]})
+    assert result["step_id"] == "result"
+    netz.lesen.assert_called_once_with(GEPRUEFT["ip"], GEPRUEFT["serial"], SERVER_CODE)
+
+
 async def test_old_server_keeps_todays_flow_without_lookup(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, netz
 ) -> None:

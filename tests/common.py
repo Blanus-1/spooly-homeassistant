@@ -275,6 +275,8 @@ class FakeSpooly:
         # Bambu-Konto: die Fähigkeit bambu.cloud, der Zugangscode je Seriennummer und die Antwort beim Anmelden
         self.bambu_cloud = False
         self.access_codes: dict[str, str] = {}
+        # die Adresse, die der Drucker selbst über die Bambu-Cloud meldet (lan_ip, sonst null)
+        self.lan_ips: dict[str, str] = {}
         self.access_code_requests: list[str] = []
         self.access_code_error: tuple[int, str] | None = None
         self.register_cloud = False
@@ -485,7 +487,7 @@ class FakeSpooly:
                 return fail(*self.access_code_error, headers={"Retry-After": "30"} if self.access_code_error[0] in (429, 503) else None)
             if parts[3] not in self.access_codes:
                 return fail(404, "not_found")
-            return ok({"access_code": self.access_codes[parts[3]]})
+            return ok({"access_code": self.access_codes[parts[3]], "lan_ip": self.lan_ips.get(parts[3])})
         if method == "POST" and path == "/lan/bambu/printers":
             if not isinstance(data, dict) or set(data) != ANMELDEN_KEYS:
                 return fail(422, "invalid_input")

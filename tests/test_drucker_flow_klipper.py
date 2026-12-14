@@ -204,6 +204,7 @@ async def test_found_printer_way_to_subentry(hass: HomeAssistant, aioclient_mock
         "port": 7125,
         "api_key": API_KEY,
         "model": "Snapmaker U1",
+        "hostname": "snapmaker-u1",
         "record_prints": 3,
     }
     assert fake.klipper_registered[0] == {"key": key, "name": "Kinderzimmer", "hostname": "snapmaker-u1", "firmware": FIRMWARE}
@@ -243,7 +244,7 @@ async def test_hostname_that_is_an_address_never_goes_out(
     assert result["description_placeholders"]["model"] == "Klipper"
     result = await configure(hass, result, {"name": "Nebenan"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert "hostname" not in fake.klipper_registered[0]
+    assert "hostname" not in fake.klipper_registered[0] and "hostname" not in result["data"]
 
 
 # Suche

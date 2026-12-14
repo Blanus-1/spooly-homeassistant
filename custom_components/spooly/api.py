@@ -304,12 +304,18 @@ class SpoolyClient:
         body = {"serial": serial, "name": name, "model": model, "firmware": firmware}
         return await self._request("POST", "/lan/bambu/printers", body=body)
 
-    async def get_bambu_access_code(self, serial: str) -> str:
-        """Der Zugangscode eines Druckers am Bambu-Konto, nur bei Spooly bekannt, wenn es das Konto kennt."""
-        code = (await self._get(f"/lan/bambu/printers/{quote(serial, safe='')}/access-code")).get("access_code")
+    async def get_bambu_access_code(self, serial: str) -> tuple[str, str | None]:
+        """Der Zugangscode eines Druckers am Bambu-Konto, nur bei Spooly bekannt, wenn es das Konto kennt.
+
+        Das zweite ist die Heimnetz-Adresse, die der Drucker selbst über die Bambu-Cloud meldet (None, wenn unbekannt
+        oder bei einem älteren Server). Verglichen wird in Home Assistant, die gefundene Adresse geht nie zu Spooly.
+        """
+        antwort = await self._get(f"/lan/bambu/printers/{quote(serial, safe='')}/access-code")
+        code = antwort.get("access_code")
         if not isinstance(code, str) or not code:
             raise SpoolyError("no access code")
-        return code
+        lan_ip = antwort.get("lan_ip")
+        return code, lan_ip if isinstance(lan_ip, str) and lan_ip else None
 
     async def remove_bambu_printer(self, serial: str) -> None:
         await self._request("DELETE", f"/lan/bambu/printers/{quote(serial, safe='')}")

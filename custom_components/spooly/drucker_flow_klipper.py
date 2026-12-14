@@ -12,8 +12,9 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components.zeroconf import async_get_async_instance
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SubentryFlowResult
+from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry, SubentryFlowResult
 from homeassistant.const import CONF_NAME
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -37,6 +38,7 @@ from .api import (
 from .const import (
     CONF_API_KEY,
     CONF_HOST,
+    CONF_HOSTNAME,
     CONF_MODEL,
     CONF_PORT,
     CONF_PRINTER,
@@ -87,6 +89,70 @@ async def anmelden_klipper(
     return None
 
 
+async def klipper_lesen(
+    hass: HomeAssistant, ip: str, port: int, api_key: str
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Liest den Drucker einmal. (Lesung, {}) bei Erfolg, sonst ({}, Fehler fürs Formular).
+
+    Die Lesung hat hostname, firmware, koepfe und model.
+    """
+    moon = Moonraker(async_get_clientsession(hass), ip, port, api_key or None)
+    try:
+        info = await moon.get("/printer/info")
+        liste = await moon.get("/printer/objects/list")
+        abfrage = await moon.get("/printer/objects/query", OBJEKTE)
+    except NichtErreichbar:
+        return {}, {CONF_HOST: "cannot_reach"}
+    except SchluesselFalsch:
+        return {}, {CONF_API_KEY: "wrong_key"}
+    except KeineDaten:
+        return {}, {"base": "klipper_no_data"}
+    except Exception as err:  # noqa: BLE001 - nur der Typ ins Log, die Meldung könnte eine Adresse enthalten
+        _LOGGER.warning("Reading the printer failed (%s)", type(err).__name__)
+        return {}, {"base": "unknown"}
+    koepfe = zaehle_extruder(liste)
+    if not isinstance(info, dict) or not isinstance(abfrage, dict) or koepfe is None:
+        return {}, {"base": "klipper_no_data"}
+    hostname, firmware = info_felder(info)
+    return {"hostname": hostname, "firmware": firmware, "koepfe": koepfe, "model": modell(hostname, firmware)}, {}
+
+
+def klipper_vorhanden(entry: ConfigEntry) -> set[tuple[Any, Any]]:
+    """(Adresse, Port) der Klipper-Drucker, die dieser Eintrag schon liest."""
+    return {
+        (sub.data.get(CONF_HOST), sub.data.get(CONF_PORT, DEFAULT_MOONRAKER_PORT))
+        for sub in drucker_subentries(entry, VENDOR_KLIPPER).values()
+    }
+
+
+def klipper_hostnamen(entry: ConfigEntry) -> set[str]:
+    """Die Moonraker-Hostnamen (klein geschrieben) der Klipper-Drucker dieses Eintrags, soweit gemerkt."""
+    return {
+        sub.data[CONF_HOSTNAME].lower()
+        for sub in drucker_subentries(entry, VENDOR_KLIPPER).values()
+        if sub.data.get(CONF_HOSTNAME)
+    }
+
+
+def klipper_daten(
+    key: str, ip: str, port: int, model: str | None, hostname: str | None, api_key: str, aufzeichnen: bool
+) -> dict[str, Any]:
+    """Die Daten des Unter-Eintrags eines neuen Klipper-Druckers."""
+    daten: dict[str, Any] = {
+        CONF_VENDOR: VENDOR_KLIPPER,
+        CONF_PRINTER_KEY: key,
+        CONF_HOST: ip,
+        CONF_PORT: port,
+        CONF_MODEL: model,
+        CONF_RECORD_PRINTS: RECORD_PRINTS if aufzeichnen else 0,
+    }
+    if hostname:
+        daten[CONF_HOSTNAME] = hostname
+    if api_key:
+        daten[CONF_API_KEY] = api_key
+    return daten
+
+
 class KlipperSchritte:
     """Die Schritte für Klipper-Drucker, neu und neu verbunden."""
 
@@ -100,12 +166,6 @@ class KlipperSchritte:
     _verified_klipper: tuple[str, ...] = ()
     _nichts_gefunden = False
 
-    def _klipper_vorhanden(self) -> set[tuple[Any, Any]]:
-        return {
-            (sub.data.get(CONF_HOST), sub.data.get(CONF_PORT, DEFAULT_MOONRAKER_PORT))
-            for sub in drucker_subentries(self._get_entry(), VENDOR_KLIPPER).values()
-        }
-
     # Suche
 
     async def _klipper_suche(self) -> list[dict[str, Any]]:
@@ -116,7 +176,7 @@ class KlipperSchritte:
         except Exception as err:  # noqa: BLE001 - eine misslungene Suche heißt nur: nichts gefunden
             _LOGGER.debug("Printer search failed: %s", type(err).__name__)
             return []
-        vorhanden = self._klipper_vorhanden()
+        vorhanden = klipper_vorhanden(self._get_entry())
         return [f for f in funde if (f["host"], f["port"]) not in vorhanden]
 
     async def async_step_klipper_search(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -165,7 +225,7 @@ class KlipperSchritte:
             self._host, self._port = user_input[CONF_HOST].strip(), user_input[CONF_PORT]
             if not await self._host_aufloesen(self._host):
                 fehler[CONF_HOST] = "invalid_host"
-            elif (self._ip, self._port) in self._klipper_vorhanden():
+            elif (self._ip, self._port) in klipper_vorhanden(self._get_entry()):
                 return self.async_abort(reason="already_configured")
             else:
                 self._api_key = (user_input.get(CONF_API_KEY) or "").strip()
@@ -193,28 +253,11 @@ class KlipperSchritte:
     # Einmal lesen
 
     async def _klipper_lesen(self) -> dict[str, str]:
-        """Liest den Drucker einmal. Leer bei Erfolg, sonst die Fehler fürs Formular."""
-        moon = Moonraker(async_get_clientsession(self.hass), self._ip, self._port, self._api_key or None)
-        try:
-            info = await moon.get("/printer/info")
-            liste = await moon.get("/printer/objects/list")
-            abfrage = await moon.get("/printer/objects/query", OBJEKTE)
-        except NichtErreichbar:
-            return {CONF_HOST: "cannot_reach"}
-        except SchluesselFalsch:
-            return {CONF_API_KEY: "wrong_key"}
-        except KeineDaten:
-            return {"base": "klipper_no_data"}
-        except Exception as err:  # noqa: BLE001 - nur der Typ ins Log, die Meldung könnte eine Adresse enthalten
-            _LOGGER.warning("Reading the printer failed (%s)", type(err).__name__)
-            return {"base": "unknown"}
-        koepfe = zaehle_extruder(liste)
-        if not isinstance(info, dict) or not isinstance(abfrage, dict) or koepfe is None:
-            return {"base": "klipper_no_data"}
-        self._hostname, self._firmware = info_felder(info)
-        self._koepfe = koepfe
-        self._model = modell(self._hostname, self._firmware)
-        return {}
+        lesung, fehler = await klipper_lesen(self.hass, self._ip, self._port, self._api_key)
+        if not fehler:
+            self._hostname, self._firmware = lesung["hostname"], lesung["firmware"]
+            self._koepfe, self._model = lesung["koepfe"], lesung["model"]
+        return fehler
 
     async def async_step_klipper_check(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if self._task is None:
@@ -281,16 +324,9 @@ class KlipperSchritte:
             self._get_entry().async_start_reauth(self.hass)
         if fehler:
             return self.async_abort(reason=fehler, description_placeholders={"name": self._name})
-        daten = {
-            CONF_VENDOR: VENDOR_KLIPPER,
-            CONF_PRINTER_KEY: self._key,
-            CONF_HOST: self._ip,
-            CONF_PORT: self._port,
-            CONF_MODEL: self._model,
-            CONF_RECORD_PRINTS: RECORD_PRINTS if self._record else 0,
-        }
-        if self._api_key:
-            daten[CONF_API_KEY] = self._api_key
+        daten = klipper_daten(
+            self._key, self._ip, self._port, self._model, self._hostname, self._api_key, self._record
+        )
         return self.async_create_entry(
             title=self._name,
             data=daten,
