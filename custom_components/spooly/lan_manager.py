@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -24,7 +26,9 @@ from .const import (
     CONF_SERIAL,
     CONF_URL,
     CONF_VENDOR,
+    DATA_ENTDECKUNG,
     DEFAULT_URL,
+    DOMAIN,
     SUBENTRY_PRINTER,
     VENDOR_BAMBU,
     VENDOR_CREALITY,
@@ -46,6 +50,19 @@ MAX_DRUCKER = 20
 SPEICHER_VERZOEGERUNG = 30
 BETRIEB_START = 60
 BETRIEB_ABSTAND = 3600
+# Zahlen-Objekte der Betriebsdaten (gefunden, dateien): Schlüssel klein und ohne Sonderzeichen, wenige, nur Zahlen
+MAX_SCHLUESSEL = 20
+MAX_WERT = 1_000_000
+
+
+def zaehler_normal(roh: dict[str, int]) -> dict[str, int]:
+    """Schlüssel auf [a-z0-9_] und 40 Zeichen bringen, gleiche zusammenzählen, die häufigsten behalten."""
+    summe: Counter[str] = Counter()
+    for schluessel, anzahl in roh.items():
+        summe[re.sub(r"[^a-z0-9_]", "_", str(schluessel).lower())[:40] or "_"] += anzahl
+    return {k: min(n, MAX_WERT) for k, n in summe.most_common(MAX_SCHLUESSEL)}
+
+
 # je Hersteller die Klasse und das Feld des Unter-Eintrags, das den Drucker bei Spooly kennzeichnet
 HERSTELLER: dict[str, tuple[type[Drucker] | type[KlipperDrucker], str]] = {
     VENDOR_BAMBU: (Drucker, CONF_SERIAL),
@@ -298,15 +315,25 @@ class LanManager:
         fehler = self._client.fehler_liste()
         if fehler:
             body["fehler"] = fehler
+        # was die Suche nach Druckern und das Nachlesen lokaler Drucke erlebt haben, nur Zahlen
+        suche = self._hass.data.get(DOMAIN, {}).get(DATA_ENTDECKUNG)
+        # nur der Eintrag, der sucht, meldet die Zahlen, sonst zählt Spooly sie doppelt
+        if suche is not None and suche.entry is self._entry and suche.zahlen:
+            body["gefunden"] = zaehler_normal(suche.zahlen)
+        local = getattr(getattr(self._entry, "runtime_data", None), "local", None)
+        if local is not None and (dateien := zaehler_normal(local.zaehler())):
+            body["dateien"] = dateien
         try:
             try:
                 await self._client.send_lan_diagnostics(body)
                 self._client.fehler_zuruecksetzen(fehler)
             except SpoolyHttpError as err:
-                if err.status != 422 or not fehler:
+                neu = ("fehler", "gefunden", "dateien")
+                if err.status != 422 or not any(k in body for k in neu):
                     raise
-                # ein älterer Server kennt das Feld "fehler" noch nicht: ohne erneut, die Zähler bleiben
-                del body["fehler"]
+                # ein älterer Server kennt diese Felder noch nicht: ohne erneut, die Zähler bleiben
+                for k in neu:
+                    body.pop(k, None)
                 await self._client.send_lan_diagnostics(body)
         except (SpoolyApiDisabledError, SpoolyScopeError):
             self._betrieb_aus = True

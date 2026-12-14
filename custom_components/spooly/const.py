@@ -12,6 +12,8 @@ CONF_URL = "url"
 CONF_LOCAL_BAMBU = "local_bambu"
 # Option: anonyme Betriebsdaten der lokalen Drucker an Spooly schicken (Standard an)
 CONF_OPERATING_DATA = "operating_data"
+# Schlüssel in hass.data[DOMAIN]: die Suche nach Druckern, die gerade läuft
+DATA_ENTDECKUNG = "entdeckung"
 # Option: Bambu- und Klipper-Drucker im Heimnetz suchen und als „Neu entdeckt“ anbieten (Standard an)
 CONF_DISCOVER_PRINTERS = "discover_printers"
 

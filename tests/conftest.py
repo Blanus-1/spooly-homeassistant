@@ -27,3 +27,10 @@ def leser():
     FakeLeser.error = None
     with patch("custom_components.spooly.drucker.Leser", FakeLeser):
         yield FakeLeser
+
+
+@pytest.fixture(autouse=True)
+def entdeckung_aus():
+    """Die Suche nach Druckern im Heimnetz läuft nur in den Tests, die sie ausdrücklich wollen (test_entdeckung)."""
+    with patch("custom_components.spooly.async_start_entdeckung", lambda hass, entry: lambda: None):
+        yield

@@ -18,7 +18,13 @@ from pytest_homeassistant_custom_component.components.diagnostics import get_dia
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.spooly.config_flow import key_id
-from custom_components.spooly.const import CONF_LOCAL_BAMBU, CONF_OPERATING_DATA, DOMAIN, UPDATE_INTERVAL
+from custom_components.spooly.const import (
+    CONF_DISCOVER_PRINTERS,
+    CONF_LOCAL_BAMBU,
+    CONF_OPERATING_DATA,
+    DOMAIN,
+    UPDATE_INTERVAL,
+)
 from custom_components.spooly.lokal import bambu_datei
 from custom_components.spooly.lokal.bambu_datei import FOUND, NOT_FOUND, UNCLEAR, UNREACHABLE, Result
 
@@ -289,12 +295,12 @@ async def test_options_flow(hass: HomeAssistant, aioclient_mock: AiohttpClientMo
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "settings"
     schema = {str(key): key.default() for key in result["data_schema"].schema}
-    assert schema == {CONF_LOCAL_BAMBU: False, CONF_OPERATING_DATA: True}
+    assert schema == {CONF_LOCAL_BAMBU: False, CONF_DISCOVER_PRINTERS: True, CONF_OPERATING_DATA: True}
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_LOCAL_BAMBU: True, CONF_OPERATING_DATA: False}
+        result["flow_id"], {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: False, CONF_OPERATING_DATA: False}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_LOCAL_BAMBU: True, CONF_OPERATING_DATA: False}
+    assert entry.options == {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: False, CONF_OPERATING_DATA: False}
 
 
 async def test_options_flow_default_is_on_without_saved_choice(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
@@ -302,7 +308,7 @@ async def test_options_flow_default_is_on_without_saved_choice(hass: HomeAssista
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
     schema = {str(key): key.default() for key in result["data_schema"].schema}
-    assert schema == {CONF_LOCAL_BAMBU: True, CONF_OPERATING_DATA: True}
+    assert schema == {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: True, CONF_OPERATING_DATA: True}
 
 
 async def test_options_stop_recording(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, leser) -> None:

@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Connect Spooly",
@@ -54,6 +55,37 @@
         "data_description": {
           "api_key": "Starts with spk_"
         }
+      },
+      "discovery_confirm": {
+        "title": "Add printer",
+        "description": "Spooly found a printer in your home network.\n\n**{model}**\n\n- Address: {address}\n\nHome Assistant reads it directly in your home network. Access data stays in Home Assistant, Spooly never receives it.",
+        "data": {
+          "name": "Name in Spooly",
+          "access_code": "Access code",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "access_code": "Eight characters. You find it on the printer's display in the network settings.",
+          "api_key": "Only needed if the printer asks for one. Most allow access from the home network without."
+        }
+      },
+      "discovery_confirm_konto": {
+        "title": "Add printer",
+        "description": "Spooly found a printer in your home network.\n\n**{model}**\n\n- Address: {address}\n\nHome Assistant reads it directly in your home network. Access data stays in Home Assistant, Spooly never receives it.\n\nThe Bambu Lab integration is set up in Home Assistant. Some models only let one program read along at a time. If it does not work, the Bambu account takes over again.",
+        "data": {
+          "name": "Name in Spooly",
+          "access_code": "Access code"
+        },
+        "data_description": {
+          "access_code": "Eight characters. You find it on the printer's display in the network settings."
+        }
+      },
+      "discovery_record": {
+        "title": "Will you help check?",
+        "description": "{model} is still beta in Spooly. A recording of the next 3 prints shows whether everything arrives correctly.\n\nIt contains the raw data of the printer, without access data and addresses. Spooly deletes it after 30 days. You can stop it at any time under Configure.",
+        "data": {
+          "record": "Recording"
+        }
       }
     },
     "error": {
@@ -63,7 +95,14 @@
       "rate_limited": "You have reached today's limit of calls. Try again later.",
       "cannot_connect": "Spooly cannot be reached. Check the internet connection.",
       "invalid_url": "The address must start with https://.",
-      "unknown": "Spooly answered unexpectedly. Details are in the log."
+      "unknown": "Spooly answered unexpectedly. Details are in the log.",
+      "wrong_code": "Access code wrong. Check the code on the printer's display and enter it again.",
+      "code_missing": "Enter the access code. Spooly could not provide it for this printer. You find it on the printer's display in the network settings.",
+      "cannot_reach": "Printer not reachable. No printer answers at this address. Is it switched on and in the same network as Home Assistant?",
+      "no_data": "The printer is reachable but reports nothing. Is another program reading it? Close that program, then try again.",
+      "klipper_no_data": "The printer answers, but not like Moonraker. Are address and port correct?",
+      "invalid_name": "The name needs 1 to 80 characters.",
+      "wrong_key": "The printer rejects the API key."
     },
     "abort": {
       "already_configured": "This Spooly account or key is already set up.",
@@ -82,7 +121,19 @@
       "oauth_timeout": "Spooly took too long to answer.",
       "oauth_unauthorized": "Spooly rejected the sign-in.",
       "oauth_implementation_unavailable": "The sign-in is not available right now. Try again later.",
-      "user_rejected_authorize": "Access was declined in Spooly."
+      "user_rejected_authorize": "Access was declined in Spooly.",
+      "printer_added": "**Added.** {name} now runs through Home Assistant. Spooly tracks your usage on its own from now on, you find the printer in Spooly under Printers.",
+      "printer_already_added": "**Not added.** This printer is already set up.",
+      "not_loaded": "**That did not work.** The Spooly integration is not loaded right now.",
+      "not_enabled": "**Not added.** Printers on the home network are not enabled for your account yet. Spooly only enables a manufacturer once it has been tested on a real printer.",
+      "reauth_needed": "**Not added.** Home Assistant needs to sign in to Spooly again before it can read printers. The sign-in opens under Devices & services, then you can add the printer.",
+      "cloud_active": "**Already connected.** {name} is connected to Spooly through your Bambu account, so prints, slots and usage already arrive there. You don't need to do anything here. Home Assistant still reads prints you start on the display or from the memory card, as long as “Read printers on the home network” is on in the integration settings. You only add a Bambu printer here when it runs in LAN mode (LAN Only on the display).",
+      "printer_limit": "**Not added.** No more than 20 printers per account can run through Home Assistant.",
+      "bridge_active": "**Not added.** This printer already runs through the Spooly bridge. A printer can only use one way.",
+      "klipper_cloud_active": "**Not added.** This printer already runs through your Creality account in Spooly."
+    },
+    "progress": {
+      "check": "Spooly reads the printer once ..."
     }
   },
   "config_subentries": {
@@ -372,9 +423,11 @@
         "description": "After a local print, Home Assistant reads the print file from the Bambu printer and reports the filament used per color to Spooly. The printer is never controlled.",
         "data": {
           "local_bambu": "Read printers on the home network",
+          "discover_printers": "Offer printers found in the home network",
           "operating_data": "Send operating data to Spooly"
         },
         "data_description": {
+          "discover_printers": "Home Assistant listens for Bambu and Klipper printers in your home network and offers them under Discovered. Nothing is sent to Spooly and nothing is set up until you confirm.",
           "operating_data": "Versions, manufacturer, model, firmware, whether connected, error codes and counters, plus which requests to Spooly fail (request, error code, count). Never names, address, access code or file names. Spooly deletes them after 90 days."
         }
       }

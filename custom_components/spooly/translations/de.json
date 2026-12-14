@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Spooly verbinden",
@@ -54,6 +55,37 @@
         "data_description": {
           "api_key": "Beginnt mit spk_"
         }
+      },
+      "discovery_confirm": {
+        "title": "Drucker hinzufügen",
+        "description": "Spooly hat einen Drucker in deinem Heimnetz gefunden.\n\n**{model}**\n\n- Adresse: {address}\n\nHome Assistant liest ihn direkt im Heimnetz. Zugangsdaten bleiben in Home Assistant, Spooly bekommt sie nie.",
+        "data": {
+          "name": "Name in Spooly",
+          "access_code": "Zugangscode",
+          "api_key": "API-Key"
+        },
+        "data_description": {
+          "access_code": "Acht Zeichen. Du findest ihn am Display des Druckers in den Netzwerk-Einstellungen.",
+          "api_key": "Nur nötig, wenn dein Drucker einen verlangt. Die meisten lassen den Zugriff aus dem Heimnetz auch ohne zu."
+        }
+      },
+      "discovery_confirm_konto": {
+        "title": "Drucker hinzufügen",
+        "description": "Spooly hat einen Drucker in deinem Heimnetz gefunden.\n\n**{model}**\n\n- Adresse: {address}\n\nHome Assistant liest ihn direkt im Heimnetz. Zugangsdaten bleiben in Home Assistant, Spooly bekommt sie nie.\n\nDie Integration Bambu Lab ist in Home Assistant eingerichtet. Manche Modelle lassen nur ein Programm gleichzeitig mitlesen. Klappt es nicht, übernimmt wieder das Bambu-Konto.",
+        "data": {
+          "name": "Name in Spooly",
+          "access_code": "Zugangscode"
+        },
+        "data_description": {
+          "access_code": "Acht Zeichen. Du findest ihn am Display des Druckers in den Netzwerk-Einstellungen."
+        }
+      },
+      "discovery_record": {
+        "title": "Hilfst du beim Prüfen?",
+        "description": "{model} ist in Spooly noch Beta. Ein Mitschnitt der nächsten 3 Drucke zeigt, ob alles richtig ankommt.\n\nEr enthält die rohen Daten des Druckers, ohne Zugangsdaten und Adressen. Spooly löscht ihn nach 30 Tagen. Beenden kannst du ihn jederzeit unter Konfigurieren.",
+        "data": {
+          "record": "Mitschnitt"
+        }
       }
     },
     "error": {
@@ -63,7 +95,14 @@
       "rate_limited": "Du hast heute die erlaubte Zahl an Aufrufen erreicht. Versuche es später noch einmal.",
       "cannot_connect": "Spooly ist nicht erreichbar. Prüfe die Internetverbindung.",
       "invalid_url": "Die Adresse muss mit https:// beginnen.",
-      "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll."
+      "unknown": "Spooly hat unerwartet geantwortet. Details stehen im Protokoll.",
+      "wrong_code": "Zugangscode falsch. Prüf den Code am Display des Druckers und gib ihn noch einmal ein.",
+      "code_missing": "Gib den Zugangscode ein. Spooly konnte ihn für diesen Drucker nicht liefern. Du findest ihn am Display des Druckers in den Netzwerk-Einstellungen.",
+      "cannot_reach": "Drucker nicht erreichbar. Unter dieser Adresse antwortet kein Drucker. Ist er eingeschaltet und im selben Netz wie Home Assistant?",
+      "no_data": "Der Drucker ist erreichbar, meldet aber nichts. Liest gerade ein anderes Programm mit? Schließ es und versuch es noch einmal.",
+      "klipper_no_data": "Der Drucker antwortet, aber nicht wie Moonraker. Stimmen Adresse und Port?",
+      "invalid_name": "Der Name braucht 1 bis 80 Zeichen.",
+      "wrong_key": "Der Drucker lehnt den API-Key ab."
     },
     "abort": {
       "already_configured": "Dieses Spooly-Konto oder dieser Schlüssel ist schon eingerichtet.",
@@ -82,7 +121,19 @@
       "oauth_timeout": "Spooly hat zu lange nicht geantwortet.",
       "oauth_unauthorized": "Spooly hat die Anmeldung abgelehnt.",
       "oauth_implementation_unavailable": "Die Anmeldung ist gerade nicht verfügbar. Versuche es später noch einmal.",
-      "user_rejected_authorize": "Der Zugriff wurde in Spooly abgelehnt."
+      "user_rejected_authorize": "Der Zugriff wurde in Spooly abgelehnt.",
+      "printer_added": "**Erfolgreich hinzugefügt.** {name} läuft jetzt über Home Assistant. Spooly zählt deinen Verbrauch ab jetzt von selbst mit, du findest den Drucker in Spooly unter Drucker.",
+      "printer_already_added": "**Nicht hinzugefügt.** Dieser Drucker ist schon eingerichtet.",
+      "not_loaded": "**Hat nicht geklappt.** Die Spooly-Integration ist gerade nicht geladen.",
+      "not_enabled": "**Nicht hinzugefügt.** Drucker im Heimnetz sind für dein Konto noch nicht freigeschaltet. Spooly gibt jeden Hersteller erst frei, wenn er an einem echten Drucker getestet ist.",
+      "reauth_needed": "**Nicht hinzugefügt.** Home Assistant muss sich für das Mitlesen neu bei Spooly anmelden. Die Anmeldung öffnet sich unter Geräte & Dienste, danach kannst du den Drucker hinzufügen.",
+      "cloud_active": "**Läuft schon.** {name} ist über dein Bambu-Konto mit Spooly verbunden, Drucke, Plätze und Verbrauch kommen dort bereits an. Hier musst du nichts tun. Drucke, die du am Display oder von der Speicherkarte startest, liest Home Assistant trotzdem nach, solange in den Einstellungen der Integration „Drucker im Heimnetz mitlesen“ an ist. Hinzufügen brauchst du einen Bambu hier nur, wenn er im LAN-Modus läuft („Nur LAN“ am Display).",
+      "printer_limit": "**Nicht hinzugefügt.** Mehr als 20 Drucker über Home Assistant gehen je Konto nicht.",
+      "bridge_active": "**Nicht hinzugefügt.** Dieser Drucker läuft schon über die Spooly-Bridge. Ein Drucker kann nur über einen Weg laufen.",
+      "klipper_cloud_active": "**Nicht hinzugefügt.** Dieser Drucker läuft schon über dein Creality-Konto in Spooly."
+    },
+    "progress": {
+      "check": "Spooly liest den Drucker einmal …"
     }
   },
   "config_subentries": {
@@ -372,9 +423,11 @@
         "description": "Nach einem lokalen Druck liest Home Assistant die Druckdatei vom Bambu-Drucker und meldet Spooly den Verbrauch je Farbe. Der Drucker wird dabei nie gesteuert.",
         "data": {
           "local_bambu": "Drucker im Heimnetz mitlesen",
+          "discover_printers": "Im Heimnetz gefundene Drucker anbieten",
           "operating_data": "Betriebsdaten an Spooly senden"
         },
         "data_description": {
+          "discover_printers": "Home Assistant hört im Heimnetz nach Bambu- und Klipper-Druckern und bietet sie unter „Neu entdeckt“ an. Es geht nichts an Spooly, und eingerichtet wird erst, wenn du bestätigst.",
           "operating_data": "Versionen, Hersteller, Modell, Firmware, ob verbunden, Fehlerkürzel und Zähler, dazu welche Abrufe an Spooly scheitern (Abruf, Fehlercode, Anzahl). Nie Namen, Adresse, Zugangscode oder Dateinamen. Spooly löscht sie nach 90 Tagen."
         }
       }

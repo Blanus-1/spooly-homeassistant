@@ -23,6 +23,7 @@ from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, SIGNAL_DRUCKENDE
 
 DRUCKENDE_ABGLEICH_S = (15, 90)
 from .coordinator import SpoolyConfigEntry, SpoolyCoordinator, events_store
+from .entdeckung import async_start as async_start_entdeckung
 from .entity import device_ids, hub_fields
 from .lan_manager import async_remove_lan
 from .oauth import SpoolyImplementation, origin, token_getter
@@ -68,6 +69,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpoolyConfigEntry) -> bo
     await coordinator.lan.async_start()
     entry.async_on_unload(coordinator.lan.async_stop)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Drucker im Heimnetz suchen und als „Neu entdeckt“ anbieten (eine Suche je Home Assistant)
+    entry.async_on_unload(async_start_entdeckung(hass, entry))
     # eigener Takt, damit ein langsamer Drucker die Sensoren nie aufhält; ist die Option aus, passiert nichts
     entry.async_on_unload(async_track_time_interval(hass, coordinator.local.async_run, UPDATE_INTERVAL))
     # Druckende: die Gramm gleich holen statt bis zu 5 Minuten zu warten (der Server legt den Druck beim Ende an;

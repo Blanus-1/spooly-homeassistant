@@ -235,6 +235,21 @@ def _fehler_ok(fehler: Any) -> bool:
     )
 
 
+def _zahlen_ok(zahlen: Any) -> bool:
+    """Wie der Server: Schlüssel [a-z0-9_] mit 1 bis 40 Zeichen, höchstens 20, Werte 0 bis 1.000.000."""
+    return (
+        isinstance(zahlen, dict)
+        and len(zahlen) <= 20
+        and all(
+            re.fullmatch(r"[a-z0-9_]{1,40}", k)
+            and isinstance(v, int)
+            and not isinstance(v, bool)
+            and 0 <= v <= 1_000_000
+            for k, v in zahlen.items()
+        )
+    )
+
+
 class FakeSpooly:
     """Beantwortet /me, /spools, /slots, /printers, /orders, /projects, /prints, /locations, /maintenance und /statistics aus dem Speicher und nimmt Änderungen an.
 
@@ -295,6 +310,8 @@ class FakeSpooly:
         self.diagnostics_bodies: list[dict[str, Any]] = []
         # ein älterer Server kennt das Feld "fehler" noch nicht und antwortet mit 422
         self.diagnostics_ohne_fehler = False
+        # ... und ebenso die Felder "gefunden" und "dateien"
+        self.diagnostics_ohne_zahlen = False
         # True für jede Antwort, oder eine Liste: je Antwort der nächste Wert, danach False
         self.need_full: bool | list[bool] = False
         # (Status, Fehlercode, Header) nur für /state, DELETE und Anmeldung einzeln einstellbar
@@ -536,7 +553,9 @@ class FakeSpooly:
         if method == "POST" and path == "/lan/diagnostics":
             if (
                 not isinstance(data, dict)
-                or set(data) - {"fehler"} != BETRIEB_KEYS
+                or set(data) - {"fehler", "gefunden", "dateien"} != BETRIEB_KEYS
+                or (self.diagnostics_ohne_zahlen and {"gefunden", "dateien"} & set(data))
+                or not all(_zahlen_ok(data[k]) for k in ("gefunden", "dateien") if k in data)
                 or ("fehler" in data and (self.diagnostics_ohne_fehler or not _fehler_ok(data["fehler"])))
                 or not all(isinstance(p, dict) and set(p) == BETRIEB_DRUCKER_KEYS for p in data["printers"])
                 or not all(isinstance(v, int) for p in data["printers"] for v in p["counters"].values())

@@ -34,6 +34,7 @@ from .api import (
 )
 from .const import (
     CONF_API_KEY,
+    CONF_DISCOVER_PRINTERS,
     CONF_LOCAL_BAMBU,
     CONF_OPERATING_DATA,
     CONF_URL,
@@ -42,6 +43,7 @@ from .const import (
     SUBENTRY_PRINTER,
 )
 from .drucker_flow import PrinterSubentryFlow
+from .entdeckung_flow import EntdeckungsSchritte
 from .oauth import SpoolyImplementation, origin
 
 _LOGGER = logging.getLogger(__name__)
@@ -114,6 +116,7 @@ class SpoolyOptionsFlow(OptionsFlow):
         schema = vol.Schema(
             {
                 vol.Required(CONF_LOCAL_BAMBU, default=options.get(CONF_LOCAL_BAMBU, True)): bool,
+                vol.Required(CONF_DISCOVER_PRINTERS, default=options.get(CONF_DISCOVER_PRINTERS, True)): bool,
                 vol.Required(CONF_OPERATING_DATA, default=options.get(CONF_OPERATING_DATA, True)): bool,
             }
         )
@@ -135,7 +138,7 @@ class SpoolyOptionsFlow(OptionsFlow):
         return self.async_abort(reason="diagnostics_sent" if sent else "diagnostics_failed")
 
 
-class SpoolyConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
+class SpoolyConfigFlow(EntdeckungsSchritte, AbstractOAuth2FlowHandler, domain=DOMAIN):
     DOMAIN = DOMAIN
     VERSION = 1
 

@@ -5,6 +5,7 @@ Nur lesen, der Drucker wird nie gesteuert. Ein Fehler hier darf die Sensoren nie
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime
 from functools import partial
 import logging
@@ -170,6 +171,10 @@ class LocalSync:
             self._tries.pop(oldest, None)
             self._done.discard(oldest)
             self._gcode.discard(oldest)
+
+    def zaehler(self) -> Counter[str]:
+        """Wie oft welches Ergebnis zuletzt galt, ohne Auftrags-Ids."""
+        return Counter(self._results.values())
 
     def diagnostics(self) -> dict[str, Any]:
         return {
