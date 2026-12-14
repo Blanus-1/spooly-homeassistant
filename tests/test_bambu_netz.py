@@ -110,7 +110,7 @@ def test_ssdp_datagramm_ueber_4_kb_wird_verworfen() -> None:
 def test_ssdp_modell_tabelle_und_unbekannter_code() -> None:
     erwartet = {
         "BL-P001": "X1 Carbon", "BL-P002": "X1", "C11": "P1P", "C12": "P1S",
-        "C13": "X1E", "N1": "A1 mini", "N2S": "A1", "O1D": "H2D",
+        "C13": "X1E", "N1": "A1 mini", "N2S": "A1", "O1D": "H2D", "N7": "P2S",
     }  # fmt: skip
     for code, name in erwartet.items():
         assert lies(datagramm(**{"DevModel.bambu.com": code}))["model"] == name
@@ -132,7 +132,9 @@ class FakeUdp:
         self.zu = True
 
 
-def lauf_suche(monkeypatch: pytest.MonkeyPatch, socks: dict[int, FakeUdp | None], dauer: float = 6.0) -> list[dict]:
+def lauf_suche(
+    monkeypatch: pytest.MonkeyPatch, socks: dict[int, FakeUdp | None], dauer: float = 6.0, eindeutig: bool = False
+) -> list[dict]:
     """Suche mit gestellter Uhr (jeder Blick auf die Uhr kostet 1 s) und Attrappen statt Sockets."""
     uhr = iter(range(0, 1000))
     monkeypatch.setattr(bambu_suche, "time", SimpleNamespace(monotonic=lambda: float(next(uhr))))
@@ -142,7 +144,7 @@ def lauf_suche(monkeypatch: pytest.MonkeyPatch, socks: dict[int, FakeUdp | None]
         "select",
         lambda lesen, _s, _f, _t: ([s for s in lesen if s.daten], [], []),
     )
-    return suche(dauer)
+    return suche(dauer, eindeutig)
 
 
 def test_suche_ohne_doppelte_und_mit_prueftem_inhalt(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -153,6 +155,13 @@ def test_suche_ohne_doppelte_und_mit_prueftem_inhalt(monkeypatch: pytest.MonkeyP
     assert sorted(d["serial"] for d in ergebnis) == ["01P00A381200321", "01S00C000000001"]
     assert {d["serial"]: d["model"] for d in ergebnis}["01S00C000000001"] == "A1"
     assert s2021.zu and s1990.zu
+
+
+def test_suche_eindeutig_wirft_serial_von_zwei_adressen_raus(monkeypatch: pytest.MonkeyPatch) -> None:
+    daten = [datagramm(), datagramm(Location="10.0.0.9"), datagramm(USN="01S00C000000001", Location="10.0.0.8")]
+    seriennummern = lambda e: sorted(d["serial"] for d in e)  # noqa: E731
+    assert seriennummern(lauf_suche(monkeypatch, {2021: FakeUdp(daten), 1990: None})) == ["01P00A381200321", "01S00C000000001"]
+    assert seriennummern(lauf_suche(monkeypatch, {2021: FakeUdp(daten), 1990: None}, eindeutig=True)) == ["01S00C000000001"]
 
 
 def test_suche_hoechstens_50_drucker(monkeypatch: pytest.MonkeyPatch) -> None:

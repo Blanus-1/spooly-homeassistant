@@ -81,10 +81,14 @@ def _oeffnen(port: int) -> socket.socket | None:
     return sock
 
 
-def suche(dauer: float = 6.0) -> list[dict]:
-    """Blockiert für dauer Sekunden und gibt die gehörten Drucker zurück, je Seriennummer einmal."""
+def suche(dauer: float = 6.0, eindeutig: bool = False) -> list[dict]:
+    """Blockiert für dauer Sekunden und gibt die gehörten Drucker zurück, je Seriennummer einmal.
+
+    Mit eindeutig fliegt eine Seriennummer raus, die von zwei Adressen kam (der Drucker meldet sich nur von einer).
+    """
     socks = [s for port in PORTS if (s := _oeffnen(port))]
     gefunden: dict[str, dict] = {}
+    doppelt: set[str] = set()
     ende = time.monotonic() + dauer
     try:
         while socks and (rest := ende - time.monotonic()) > 0:
@@ -96,8 +100,10 @@ def suche(dauer: float = 6.0) -> list[dict]:
                     continue
                 drucker = lies(daten)
                 if drucker and (drucker["serial"] in gefunden or len(gefunden) < MAX_DRUCKER):
+                    if drucker["serial"] in gefunden and gefunden[drucker["serial"]]["ip"] != drucker["ip"]:
+                        doppelt.add(drucker["serial"])
                     gefunden[drucker["serial"]] = drucker
     finally:
         for sock in socks:
             sock.close()
-    return list(gefunden.values())
+    return [d for s, d in gefunden.items() if not (eindeutig and s in doppelt)]
