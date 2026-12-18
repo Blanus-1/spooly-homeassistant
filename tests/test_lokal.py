@@ -16,14 +16,19 @@ import pytest
 
 from custom_components.spooly.lokal import bambu_datei
 from custom_components.spooly.lokal.bambu_datei import (
+    AMBIGUOUS,
     FOUND,
     NOT_FOUND,
     UNCLEAR,
     UNREACHABLE,
     candidate_names,
+    fingerprint_fits,
+    list_files,
     plan_fits,
+    plate_of,
     read_printer,
     title_from_head,
+    variant_names,
 )
 from custom_components.spooly.lokal.ftps import BambuFtps, connect_printer, lan_address, reachable
 
@@ -97,7 +102,7 @@ class FakeFtp:
 
 
 def job(job_id: str = "j1", **over):
-    return {
+    out = {
         "id": job_id,
         "serial": "S1",
         "print_name": "Benchy",
@@ -107,6 +112,10 @@ def job(job_id: str = "j1", **over):
         "mapping": None,
         "printed_at": "2026-11-11T18:00:00+00:00",
     } | over
+    # Spooly nennt den Druck wie den Auftrag, solange nichts anderes gesagt ist
+    if "print_name" not in over:
+        out["print_name"] = out["subtask_name"]
+    return out
 
 
 def run(files: dict[str, bytes], jobs: list[dict], **ftp_args):
@@ -326,7 +335,7 @@ def test_full_body_with_image_model_and_settings() -> None:
 
 def test_missing_parts_leave_only_the_required_fields() -> None:
     result, _ = one_file({"Metadata/slice_info.config": SLICE.encode()})
-    assert set(result.body) == {"dateiname", "platte", "slice_info", "datei_zeit"}
+    assert set(result.body) == {"dateiname", "platte", "slice_info", "datei_zeit", "treffer"}
 
 
 def test_image_of_other_plate_is_not_used() -> None:
@@ -395,7 +404,7 @@ def test_too_big_body_then_drops_settings_then_model(monkeypatch: pytest.MonkeyP
     assert "projekt_einstellungen" not in body and "modell_kopf" in body
     monkeypatch.setattr(bambu_datei, "BODY_MAX", 5_000)
     body = one_file(entries)[0].body
-    assert set(body) == {"dateiname", "platte", "slice_info", "datei_zeit"}
+    assert set(body) == {"dateiname", "platte", "slice_info", "datei_zeit", "treffer"}
 
 
 def test_body_matches_server_fixture() -> None:
@@ -403,7 +412,7 @@ def test_body_matches_server_fixture() -> None:
     files = {"/Halter_plate_1.gcode.3mf": make_3mf(entries)}
     mtimes = {"/Halter_plate_1.gcode.3mf": "2026-11-11T18:30:00+00:00"}
     results, _ = run(files, [job(gcode_file="/data/Halter_plate_1.gcode.3mf", subtask_name="Halter", platte=1)], mtimes=mtimes)
-    assert results["j1"].body == FIXTURE
+    assert results["j1"].body == FIXTURE | {"treffer": "name"}
 
 
 # ── Gramm bis zum Abbruch aus dem G-Code ──
@@ -469,6 +478,267 @@ def test_cut_stays_in_a_shrunk_body(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(bambu_datei, "BODY_MAX", 20 * KB)
     body = one_file(entries, abgebrochen=True, abbruch_schicht=2)[0].body
     assert "bild" not in body and len(body["bis_abbruch"]) == 2
+
+
+# ── Namensvarianten ──
+def test_variant_names() -> None:
+    assert variant_names(job(subtask_name="Keller_plate_5", print_name="Keller")) == {"keller.3mf", "keller.gcode.3mf"}
+    assert variant_names(job(subtask_name="Keller (2)", print_name="Keller (2)")) == {"keller.3mf", "keller.gcode.3mf"}
+    # ohne Auftragsnamen heißt der Druck „plate_1.gcode“, damit wird nicht gesucht
+    assert variant_names(job(subtask_name=None, print_name="plate_1.gcode")) == set()
+    assert variant_names(job(subtask_name=None, print_name="Skadis Halter")) == {"skadishalter.3mf", "skadishalter.gcode.3mf"}
+    assert variant_names(job(subtask_name="Keller_plate_2 (3)", print_name="")) == {"keller.3mf", "keller.gcode.3mf"}
+    # print_name kommt unverändert dazu, ein Name ohne Zusatz ergibt nichts Neues
+    assert variant_names(job(subtask_name="Halter", print_name="Halter Deckel")) == {"halterdeckel.3mf", "halterdeckel.gcode.3mf"}
+    assert variant_names(job(subtask_name="Halter", print_name="Halter")) == set()
+    assert variant_names(job(subtask_name=None, print_name=None)) == set()
+
+
+def test_plate_of() -> None:
+    assert plate_of(job(platte=3)) == 3
+    assert plate_of(job(platte=None, gcode_file="/data/Metadata/plate_4.gcode")) == 4
+    assert plate_of(job(platte=None, gcode_file=None)) is None
+
+
+def two_plates(grams5: tuple[float, ...] = (10.0,)) -> bytes:
+    return make_3mf({"Metadata/slice_info.config": f"<config>{plate_xml(1)}{plate_xml(5, grams5)}</config>".encode()})
+
+
+def test_variant_hit_needs_the_plate() -> None:
+    files = {"/Keller.gcode.3mf": two_plates()}
+    result = run(files, [job(subtask_name="Keller_plate_5", print_name="Keller_plate_5", platte=5, mapping=[0])])[0]["j1"]
+    assert result.kind == FOUND
+    assert result.body["dateiname"] == "Keller.gcode.3mf" and result.body["treffer"] == "variante"
+    # Platte 7 gibt es in der Datei nicht
+    result = run(files, [job(subtask_name="Keller_plate_7", print_name="Keller_plate_7", platte=7, mapping=[0])])[0]["j1"]
+    assert result.kind == UNCLEAR
+    # zwei Filamente geplant, die Platte hat eins
+    result = run(files, [job(subtask_name="Keller_plate_5", print_name="Keller_plate_5", platte=5, mapping=[0, 1])])[0]["j1"]
+    assert result.kind == UNCLEAR
+
+
+def test_print_name_and_copy_suffix_are_variants() -> None:
+    files = {"/Keller.3mf": with_title(None)}
+    result = run(files, [job(subtask_name="Keller (2)", print_name="Keller (2)")])[0]["j1"]
+    assert result.body["treffer"] == "variante"
+    result = run(files, [job(subtask_name="Irgendwas", print_name="Keller")])[0]["j1"]
+    assert result.body["treffer"] == "variante"
+
+
+def test_exact_name_stays_name_and_title_stays_title() -> None:
+    assert run({"/Benchy.3mf": with_title(None)}, [job()])[0]["j1"].body["treffer"] == "name"
+    result = run({"/Mini.gcode.3mf": with_title(TITLE)}, [job(subtask_name=TITLE)])[0]["j1"]
+    assert result.body["treffer"] == "titel"
+
+
+# ── Ordner ──
+def test_list_files_reads_the_extra_folders() -> None:
+    ftp = FakeFtp(
+        {
+            "/A.3mf": b"",
+            "/cache/B.3mf": b"",
+            "/sdcard/C.3mf": b"",
+            "/model/D.3mf": b"",
+            "/models/E.3mf": b"",
+            # liegt schon in / : die Spiegelung kommt nicht noch einmal
+            "/sdcard/a.3mf": b"",
+        }
+    )
+    assert list_files(ftp) == ["/A.3mf", "/cache/B.3mf", "/sdcard/C.3mf", "/model/D.3mf", "/models/E.3mf"]
+
+
+def test_missing_extra_folder_is_skipped_silently() -> None:
+    ftp = FakeFtp({"/A.3mf": b""})
+    real = ftp.names
+
+    def names(folder: str) -> list[str]:
+        if folder in ("/sdcard", "/model"):
+            raise ftplib.error_perm("550 no such directory")
+        return real(folder)
+
+    ftp.names = names
+    assert list_files(ftp) == ["/A.3mf"]
+    assert not ftp.broken
+
+
+def test_file_in_extra_folder_is_found_by_name() -> None:
+    results, _ = run({"/sdcard/Benchy.gcode.3mf": with_title(None)}, [job()])
+    assert results["j1"].body["dateiname"] == "Benchy.gcode.3mf"
+
+
+# ── Fingerabdruck ──
+START = "2026-12-01T10:00:00+00:00"
+ENDE = "2026-12-01T11:00:00+00:00"  # eine Stunde
+
+
+def plate_xml(index: int, grams: tuple[float, ...] = (10.0,), prediction: int | None = None) -> str:
+    meta = f'<metadata key="prediction" value="{prediction}"/>' if prediction is not None else ""
+    filaments = "".join(f'<filament id="{i}" used_m="1.0" used_g="{g}"/>' for i, g in enumerate(grams, 1))
+    return f'<plate><metadata key="index" value="{index}"/>{meta}{filaments}</plate>'
+
+
+def sliced(prediction: int | None = 3500, layers: int | None = None, grams: tuple[float, ...] = (10.0,), plate: int = 1) -> bytes:
+    entries = {"Metadata/slice_info.config": f"<config>{plate_xml(plate, grams, prediction)}</config>".encode()}
+    if layers is not None:
+        entries[f"Metadata/plate_{plate}.gcode"] = f"; HEADER_BLOCK_START\n; total layer number: {layers}\n; HEADER_BLOCK_END\nG1 X1\n".encode()
+    return make_3mf(entries)
+
+
+def unnamed(job_id: str = "j1", **over):
+    base = {
+        "subtask_name": None,
+        "print_name": None,
+        "gcode_file": "/data/Metadata/plate_1.gcode",
+        "gestartet_at": START,
+        "beendet_at": ENDE,
+        "schichten": None,
+    }
+    return job(job_id, **(base | over))
+
+
+def newest_first(files: dict[str, bytes]) -> dict[str, str]:
+    """Änderungszeiten, die erste Datei ist die älteste."""
+    return {name: f"2026-12-01T09:{i:02d}:00+00:00" for i, name in enumerate(files)}
+
+
+def test_job_without_name_finds_the_one_fitting_file() -> None:
+    files = {"/Alt.gcode.3mf": sliced(7200), "/Passt.gcode.3mf": sliced(3500), "/cache/Kurz.3mf": sliced(300)}
+    results, _ = run(files, [unnamed()], mtimes=newest_first(files))
+    assert results["j1"].kind == FOUND
+    assert results["j1"].body["dateiname"] == "Passt.gcode.3mf"
+    assert results["j1"].body["treffer"] == "fingerabdruck"
+
+
+def test_two_fitting_files_are_not_chosen() -> None:
+    files = {"/Eins.gcode.3mf": sliced(3500), "/Zwei.gcode.3mf": sliced(3600)}
+    results, _ = run(files, [unnamed()])
+    assert results["j1"].kind == NOT_FOUND
+    assert results["j1"].detail == AMBIGUOUS
+
+
+def test_same_file_in_root_and_cache_counts_once() -> None:
+    files = {"/Eins.gcode.3mf": sliced(3500), "/cache/Eins.gcode.3mf": sliced(3500)}
+    results, _ = run(files, [unnamed()])
+    assert results["j1"].kind == FOUND and results["j1"].body["treffer"] == "fingerabdruck"
+
+
+@pytest.mark.parametrize("prediction", [7200, 2000, 100])
+def test_duration_that_does_not_fit_finds_nothing(prediction: int) -> None:
+    # echt 3600 s: erlaubt sind 0,75 x plan bis 1,25 x plan + 15 min
+    results, _ = run({"/Datei.gcode.3mf": sliced(prediction)}, [unnamed()])
+    assert results["j1"].kind == NOT_FOUND and results["j1"].detail is None
+
+
+@pytest.mark.parametrize("prediction", [4800, 3000, 2900])
+def test_duration_inside_the_margin_fits(prediction: int) -> None:
+    results, _ = run({"/Datei.gcode.3mf": sliced(prediction)}, [unnamed()])
+    assert results["j1"].kind == FOUND
+
+
+def test_aborted_job_without_layers_is_not_searched() -> None:
+    files = {"/Datei.gcode.3mf": sliced(3500)}
+    results, ftp = run(files, [unnamed(abgebrochen=True, abbruch_schicht=12)])
+    assert results["j1"].kind == NOT_FOUND
+    # nichts, woran man die Datei erkennt: gar nicht erst gelesen
+    assert ftp.mdtm_calls == [] and ftp.ranges == []
+
+
+def test_aborted_job_is_found_by_layers_not_by_duration() -> None:
+    files = {"/Datei.gcode.3mf": sliced(7200, layers=48), "/Andere.gcode.3mf": sliced(7200, layers=60)}
+    results, _ = run(files, [unnamed(abgebrochen=True, abbruch_schicht=12, schichten=48)])
+    assert results["j1"].body["dateiname"] == "Datei.gcode.3mf"
+
+
+def test_layers_must_be_equal() -> None:
+    files = {"/Datei.gcode.3mf": sliced(None, layers=48)}
+    assert run(files, [unnamed(schichten=48, gestartet_at=None, beendet_at=None)])[0]["j1"].kind == FOUND
+    assert run(files, [unnamed(schichten=49, gestartet_at=None, beendet_at=None)])[0]["j1"].kind == NOT_FOUND
+
+
+def test_other_plate_or_filament_count_does_not_fit() -> None:
+    assert run({"/A.gcode.3mf": sliced(3500, plate=2)}, [unnamed(platte=None, gcode_file=None)])[0]["j1"].kind == FOUND  # eine einzige Platte gilt für jede
+    two = make_3mf({"Metadata/slice_info.config": f"<config>{plate_xml(1, (5.0,), 3500)}{plate_xml(2, (5.0,), 3500)}</config>".encode()})
+    assert run({"/A.gcode.3mf": two}, [unnamed(platte=3)])[0]["j1"].kind == NOT_FOUND
+    # mapping nennt zwei Slots, die Platte hat ein Filament mit Gramm
+    assert run({"/A.gcode.3mf": sliced(3500)}, [unnamed(mapping=[0, 1])])[0]["j1"].kind == NOT_FOUND
+    assert run({"/A.gcode.3mf": sliced(3500, grams=(4.0, 6.0))}, [unnamed(mapping=[0, 1])])[0]["j1"].kind == FOUND
+
+
+def test_plate_comes_from_the_gcode_file() -> None:
+    plates = f"<config>{plate_xml(1, (5.0,), 3500)}{plate_xml(2, (5.0,), 9000)}</config>"
+    files = {"/A.gcode.3mf": make_3mf({"Metadata/slice_info.config": plates.encode()})}
+    # Platte 2 ist auf 9000 s geplant, der Druck lief 3600 s: nur Platte 1 passt
+    assert run(files, [unnamed(platte=None, gcode_file="/data/Metadata/plate_2.gcode")])[0]["j1"].kind == NOT_FOUND
+    result = run(files, [unnamed(platte=None)])[0]["j1"]
+    assert result.kind == FOUND and result.body["platte"] == 1
+
+
+def test_old_server_without_the_new_fields_behaves_as_before() -> None:
+    files = {"/Datei.gcode.3mf": sliced(3500)}
+    results, ftp = run(files, [job(subtask_name=None, gcode_file="/data/Metadata/plate_1.gcode")])
+    assert results["j1"].kind == NOT_FOUND
+    assert ftp.mdtm_calls == [] and ftp.ranges == []
+    # mit Namen geht es wie bisher
+    results, _ = run(files, [job(subtask_name="Datei")])
+    assert results["j1"].kind == FOUND and results["j1"].body["treffer"] == "name"
+
+
+def test_only_the_newest_files_are_fingerprinted(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bambu_datei, "FINGER_FILES", 3)
+    files = {f"/Datei{i}.gcode.3mf": sliced(3500 if i == 0 else 100) for i in range(5)}
+    assert run(files, [unnamed()], mtimes=newest_first(files))[0]["j1"].kind == NOT_FOUND
+    files = {f"/Datei{i}.gcode.3mf": sliced(3500 if i == 4 else 100) for i in range(5)}
+    assert run(files, [unnamed()], mtimes=newest_first(files))[0]["j1"].kind == FOUND
+
+
+def test_default_limit_is_thirty_files() -> None:
+    assert bambu_datei.FINGER_FILES == 30
+
+
+def test_no_hit_when_the_time_ran_out() -> None:
+    files = {"/Datei.gcode.3mf": sliced(3500)}
+    ftp = FakeFtp(files)
+    result = bambu_datei._job_result(ftp, unnamed(), list(files), {}, 0.0)
+    assert result.kind == NOT_FOUND and result.detail is None
+
+
+def test_files_are_read_once_for_all_jobs() -> None:
+    files = {"/Datei.gcode.3mf": sliced(3500), "/Andere.gcode.3mf": sliced(100)}
+    _, one = run(files, [unnamed("a")])
+    results, two = run(files, [unnamed("a"), unnamed("b", platte=1)])
+    assert {r.kind for r in results.values()} == {FOUND}
+    # beim zweiten Auftrag kommt nur das Lesen der Datei selbst dazu, nicht noch einmal die Suche
+    assert len(two.ranges) < 2 * len(one.ranges)
+
+
+def test_title_search_and_fingerprint_share_the_opened_zip() -> None:
+    files = {"/Datei.gcode.3mf": sliced(3500)}
+    ftp = FakeFtp(files)
+    opened: list[str] = []
+    size = ftp.size
+    ftp.size = lambda path: opened.append(path) or size(path)
+    memo: dict = {}
+    # der Titel wird gesucht (nichts), danach der Fingerabdruck: dieselbe Zip
+    result = bambu_datei._job_result(ftp, unnamed(subtask_name="Gibt es nicht"), list(files), memo, time.monotonic() + 60)
+    assert result.kind == FOUND and result.body["treffer"] == "fingerabdruck"
+    # einmal für die Suche, einmal für den Body
+    assert len(opened) == 2 and len(memo["zips"]) == 1
+
+
+def test_fingerprint_fits_needs_a_strong_signal() -> None:
+    plates = f"<config>{plate_xml(1, (10.0,), 3500)}</config>"
+    # nichts Prüfbares: Platte und Filamente passen allein reichen nicht
+    assert not fingerprint_fits(job(), plates)
+    assert fingerprint_fits(unnamed(), plates)
+    assert fingerprint_fits(job(schichten=5, gestartet_at=None), plates, lambda: "; total layer number: 5\n")
+    # die Schichtzahl steht nicht im Kopf: nicht prüfbar
+    assert not fingerprint_fits(job(schichten=5), plates, lambda: "; irgendwas\n")
+    assert not fingerprint_fits(job(schichten=5), plates)
+    # ohne Vorhersage in der Datei ist die Dauer nicht prüfbar
+    assert not fingerprint_fits(unnamed(), f"<config>{plate_xml(1, (10.0,))}</config>")
+    # kaputte Zeiten
+    assert not fingerprint_fits(unnamed(gestartet_at="gestern"), plates)
+    assert not fingerprint_fits(unnamed(beendet_at=START), plates)
 
 
 # ── Fehler am Drucker ──

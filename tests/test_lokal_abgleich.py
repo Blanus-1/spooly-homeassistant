@@ -26,7 +26,7 @@ from custom_components.spooly.const import (
     UPDATE_INTERVAL,
 )
 from custom_components.spooly.lokal import bambu_datei
-from custom_components.spooly.lokal.bambu_datei import FOUND, NOT_FOUND, UNCLEAR, UNREACHABLE, Result
+from custom_components.spooly.lokal.bambu_datei import AMBIGUOUS, FOUND, NOT_FOUND, UNCLEAR, UNREACHABLE, Result
 
 from .common import KEY, FakeSpooly, entry_data, printer_sub, setup_lan
 
@@ -157,6 +157,14 @@ async def test_not_found_is_reported(hass: HomeAssistant, aioclient_mock: Aiohtt
         _, fake = await setup(hass, aioclient_mock, lan=lan("j1"))
         await tick(hass)
     assert lan_writes(fake) == [("POST", "/lan/bambu/jobs/j1/not-found")]
+
+
+async def test_ambiguous_fingerprint_is_reported_as_not_found(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    with patch(PATCH_READ, return_value={"j1": Result(NOT_FOUND, detail=AMBIGUOUS)}):
+        entry, fake = await setup(hass, aioclient_mock, lan=lan("j1"))
+        await tick(hass)
+    assert lan_writes(fake) == [("POST", "/lan/bambu/jobs/j1/not-found")]
+    assert entry.runtime_data.local.diagnostics()["jobs"] == [{"id": "j1", "result": AMBIGUOUS, "tries": 0, "done": True, "gcode": False}]
 
 
 @pytest.mark.parametrize("kind", [UNREACHABLE, UNCLEAR])

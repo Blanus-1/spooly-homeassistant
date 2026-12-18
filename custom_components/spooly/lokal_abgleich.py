@@ -152,7 +152,7 @@ class LocalSync:
                 self._note(job_id, answer.get("ergebnis", "unknown"), done=True)
             else:
                 await self._client.lan_bambu_not_found(job_id)
-                self._note(job_id, NOT_FOUND, done=True)
+                self._note(job_id, result.detail or NOT_FOUND, done=True)
         except SpoolyHttpError as err:
             # 404: den Auftrag gibt es nicht mehr. Alles andere (zu groß, abgelehnt) zählt als Versuch.
             self._note(job_id, f"http_{err.status}", done=err.status == 404, count=True)
