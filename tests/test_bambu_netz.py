@@ -157,9 +157,10 @@ def test_suche_ohne_doppelte_und_mit_prueftem_inhalt(monkeypatch: pytest.MonkeyP
     assert s2021.zu and s1990.zu
 
 
-def test_suche_eindeutig_wirft_serial_von_zwei_adressen_raus(monkeypatch: pytest.MonkeyPatch) -> None:
-    daten = [datagramm(), datagramm(Location="10.0.0.9"), datagramm(USN="01S00C000000001", Location="10.0.0.8")]
-    seriennummern = lambda e: sorted(d["serial"] for d in e)  # noqa: E731
+@pytest.mark.parametrize("zweite", ["01P00A381200321", "01p00a381200321"])
+def test_suche_eindeutig_wirft_serial_von_zwei_adressen_raus(monkeypatch: pytest.MonkeyPatch, zweite: str) -> None:
+    daten = [datagramm(), datagramm(USN=zweite, Location="10.0.0.9"), datagramm(USN="01S00C000000001", Location="10.0.0.8")]
+    seriennummern = lambda e: sorted(d["serial"].upper() for d in e)  # noqa: E731
     assert seriennummern(lauf_suche(monkeypatch, {2021: FakeUdp(daten), 1990: None})) == ["01P00A381200321", "01S00C000000001"]
     assert seriennummern(lauf_suche(monkeypatch, {2021: FakeUdp(daten), 1990: None}, eindeutig=True)) == ["01S00C000000001"]
 

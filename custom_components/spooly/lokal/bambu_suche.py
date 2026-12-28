@@ -99,10 +99,14 @@ def suche(dauer: float = 6.0, eindeutig: bool = False) -> list[dict]:
                 except OSError:
                     continue
                 drucker = lies(daten)
-                if drucker and (drucker["serial"] in gefunden or len(gefunden) < MAX_DRUCKER):
-                    if drucker["serial"] in gefunden and gefunden[drucker["serial"]]["ip"] != drucker["ip"]:
-                        doppelt.add(drucker["serial"])
-                    gefunden[drucker["serial"]] = drucker
+                if not drucker:
+                    continue
+                # Groß- und Kleinschreibung ist derselbe Drucker, wie überall sonst
+                serial = drucker["serial"].upper()
+                if serial in gefunden or len(gefunden) < MAX_DRUCKER:
+                    if serial in gefunden and gefunden[serial]["ip"] != drucker["ip"]:
+                        doppelt.add(serial)
+                    gefunden[serial] = drucker
     finally:
         for sock in socks:
             sock.close()
