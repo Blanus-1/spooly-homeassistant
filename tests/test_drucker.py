@@ -594,7 +594,7 @@ async def test_operating_data_body(hass: HomeAssistant, aioclient_mock, leser) -
 
 
 async def test_operating_data_goes_out_hourly(hass: HomeAssistant, aioclient_mock, leser, freezer) -> None:
-    entry, fake = await setup(hass, aioclient_mock)
+    entry, fake = await setup(hass, aioclient_mock, options={"local_bambu": False, CONF_OPERATING_DATA: True})
     await tick(hass, freezer, 30)
     assert fake.diagnostics_bodies == []
     await tick(hass, freezer, 30)
@@ -603,10 +603,17 @@ async def test_operating_data_goes_out_hourly(hass: HomeAssistant, aioclient_moc
     assert len(fake.diagnostics_bodies) == 2
 
 
-async def test_operating_data_off(hass: HomeAssistant, aioclient_mock, leser) -> None:
-    entry, fake = await setup(hass, aioclient_mock, options={CONF_OPERATING_DATA: False})
-    assert not await entry.runtime_data.lan.async_send_operating_data()
+@pytest.mark.parametrize("wahl", [{}, {CONF_OPERATING_DATA: False}])
+async def test_operating_data_stays_home_unless_switched_on(
+    hass: HomeAssistant, aioclient_mock, leser, freezer, wahl: dict
+) -> None:
+    entry, fake = await setup(hass, aioclient_mock, options={"local_bambu": False, **wahl})
+    for seconds in (60, 3600, 3600):
+        await tick(hass, freezer, seconds)
     assert fake.diagnostics_bodies == []
+    # von Hand geht es trotzdem
+    assert await entry.runtime_data.lan.async_send_operating_data()
+    assert len(fake.diagnostics_bodies) == 1
 
 
 async def test_operating_data_without_printers(hass: HomeAssistant, aioclient_mock, leser) -> None:

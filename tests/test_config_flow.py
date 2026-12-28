@@ -11,7 +11,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 import aiohttp
 
 from custom_components.spooly.config_flow import key_id
-from custom_components.spooly.const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN
+from custom_components.spooly.const import CONF_API_KEY, CONF_OPERATING_DATA, CONF_URL, DEFAULT_URL, DOMAIN
 
 from .common import KEY, FakeSpooly, entry_data
 
@@ -36,6 +36,17 @@ async def test_setup_ok(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
     # die ID ist ein Hash, nie der Schlüssel
     assert entry.unique_id == key_id(KEY)
     assert KEY not in entry.unique_id
+    # ohne Häkchen gehen keine Betriebsdaten raus
+    assert entry.options == {CONF_OPERATING_DATA: False}
+
+
+async def test_setup_with_operating_data(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    FakeSpooly(aioclient_mock)
+    result = await start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_API_KEY: KEY, CONF_OPERATING_DATA: True}
+    )
+    assert result["options"] == {CONF_OPERATING_DATA: True}
 
 
 @pytest.mark.parametrize(

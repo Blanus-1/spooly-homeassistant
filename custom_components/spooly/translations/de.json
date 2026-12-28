@@ -21,6 +21,12 @@
               "url": "Adresse der Schnittstelle"
             }
           }
+        },
+        "data": {
+          "operating_data": "Betriebsdaten an Spooly senden"
+        },
+        "data_description": {
+          "operating_data": "Freiwillig. Einmal pro Stunde: Versionen von Home Assistant und der Integration, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehlerkürzel und Zähler, dazu gescheiterte Abrufe an Spooly und Zahlen zur Druckersuche und zum Lesen der Druckdateien. Nie Namen, Adressen, Zugangscodes oder Dateinamen. Spooly löscht sie nach 90 Tagen. Du kannst das später in den Optionen ändern."
         }
       },
       "key": {
@@ -36,10 +42,12 @@
           }
         },
         "data": {
-          "api_key": "API-Schlüssel"
+          "api_key": "API-Schlüssel",
+          "operating_data": "Betriebsdaten an Spooly senden"
         },
         "data_description": {
-          "api_key": "Beginnt mit spk_"
+          "api_key": "Beginnt mit spk_",
+          "operating_data": "Freiwillig. Einmal pro Stunde: Versionen von Home Assistant und der Integration, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehlerkürzel und Zähler, dazu gescheiterte Abrufe an Spooly und Zahlen zur Druckersuche und zum Lesen der Druckdateien. Nie Namen, Adressen, Zugangscodes oder Dateinamen. Spooly löscht sie nach 90 Tagen. Du kannst das später in den Optionen ändern."
         }
       },
       "reauth_oauth": {
@@ -428,7 +436,7 @@
         },
         "data_description": {
           "discover_printers": "Home Assistant hört im Heimnetz nach Bambu- und Klipper-Druckern und bietet sie unter „Neu entdeckt“ an. Es geht nichts an Spooly, und eingerichtet wird erst, wenn du bestätigst.",
-          "operating_data": "Versionen, Hersteller, Modell, Firmware, ob verbunden, Fehlerkürzel und Zähler, dazu welche Abrufe an Spooly scheitern (Abruf, Fehlercode, Anzahl). Nie Namen, Adresse, Zugangscode oder Dateinamen. Spooly löscht sie nach 90 Tagen."
+          "operating_data": "Freiwillig. Einmal pro Stunde: Versionen von Home Assistant und der Integration, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehlerkürzel und Zähler, dazu gescheiterte Abrufe an Spooly und Zahlen zur Druckersuche und zum Lesen der Druckdateien. Nie Namen, Adressen, Zugangscodes oder Dateinamen. Spooly löscht sie nach 90 Tagen."
         }
       }
     },

@@ -25,7 +25,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
-from custom_components.spooly.const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, UPDATE_INTERVAL
+from custom_components.spooly.const import CONF_API_KEY, CONF_OPERATING_DATA, CONF_URL, DEFAULT_URL, DOMAIN, UPDATE_INTERVAL
 from custom_components.spooly.oauth import implementation_domain
 
 from .common import KEY, FakeSpooly, entry_data
@@ -88,11 +88,11 @@ async def setup_oauth(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, 
     return entry, fake, tokens
 
 
-async def start_oauth(hass: HomeAssistant, advanced: dict | None = None):
+async def start_oauth(hass: HomeAssistant, advanced: dict | None = None, **felder):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "oauth"})
     assert result["step_id"] == "oauth"
-    return await hass.config_entries.flow.async_configure(result["flow_id"], {"advanced": advanced or {}})
+    return await hass.config_entries.flow.async_configure(result["flow_id"], {"advanced": advanced or {}, **felder})
 
 
 async def come_back(hass: HomeAssistant, flow_id: str, **params):
@@ -157,8 +157,19 @@ async def test_oauth_flow_creates_entry(hass: HomeAssistant, aioclient_mock: Aio
     assert entry.data["auth_implementation"] == DOMAIN
     assert entry.data["token"]["access_token"] == "access-1"
     assert CONF_API_KEY not in entry.data
+    assert entry.options == {CONF_OPERATING_DATA: False}
     assert entry.state is ConfigEntryState.LOADED
     assert set(fake.tokens) == {"access-1"}
+
+
+async def test_oauth_flow_keeps_choice_for_operating_data(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    FakeSpooly(aioclient_mock)
+    TokenEndpoint(aioclient_mock)
+    result = await start_oauth(hass, **{CONF_OPERATING_DATA: True})
+    result = await come_back(hass, result["flow_id"])
+    assert result["options"] == {CONF_OPERATING_DATA: True}
 
 
 async def test_dev_address_uses_its_own_endpoints(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:

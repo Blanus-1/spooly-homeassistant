@@ -301,11 +301,13 @@ class LanManager:
         if self._gestoppt:
             return
         self._betrieb_timer = async_call_later(self._hass, BETRIEB_ABSTAND, self._betrieb_lauf)
-        await self.async_send_operating_data()
+        # von selbst nur, wenn es jemand eingeschaltet hat; „Diagnose senden“ geht immer
+        if self._entry.options.get(CONF_OPERATING_DATA, False):
+            await self.async_send_operating_data()
 
     async def async_send_operating_data(self) -> bool:
         """Eine Zeile je Drucker: Modell, Firmware, Verbindung und Zähler. Nie ein Fehler nach außen."""
-        if self._betrieb_aus or not self._entry.options.get(CONF_OPERATING_DATA, True):
+        if self._betrieb_aus:
             return False
         body = {
             "integration_version": VERSION,

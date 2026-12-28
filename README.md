@@ -74,7 +74,7 @@ Zugangscode und Adresse bleiben in Home Assistant, Spooly bekommt sie nie. Spool
 
 Die Option „Drucker im Heimnetz mitlesen“ ist ab 0.8.0 standardmäßig an. Eine in den Optionen gespeicherte Wahl bleibt, wie sie ist.
 
-Geprüft ist der X1 Carbon, alle anderen Bambu-Modelle laufen als Beta. Bei einem Beta-Modell fragt Home Assistant, ob die nächsten drei Drucke als Mitschnitt an mich gehen dürfen (ohne Adresse und Zugangscode, nach 30 Tagen gelöscht). Einmal pro Stunde gehen kurze Betriebsdaten raus (Versionen, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehler und Zähler, dazu welche Abrufe an Spooly scheitern, nach 90 Tagen gelöscht). Namen, Adressen und Inhalte sind nie dabei. Abschalten in den Optionen unter „Betriebsdaten an Spooly senden“.
+Geprüft ist der X1 Carbon, alle anderen Bambu-Modelle laufen als Beta. Bei einem Beta-Modell fragt Home Assistant, ob die nächsten drei Drucke als Mitschnitt an mich gehen dürfen (ohne Adresse und Zugangscode, nach 30 Tagen gelöscht). Auf Wunsch schickt Home Assistant einmal pro Stunde kurze Betriebsdaten (Versionen, je Drucker Hersteller, Modell, Firmware, Verbindung, Fehler und Zähler, dazu welche Abrufe an Spooly scheitern, nach 90 Tagen gelöscht). Namen, Adressen und Inhalte sind nie dabei. Das ist standardmäßig aus. Einschalten kannst du es beim Einrichten oder später in den Optionen unter „Betriebsdaten an Spooly senden“. „Diagnose an Spooly senden“ in den Optionen schickt sie einmal, auch wenn der Schalter aus ist.
 
 Grenzen:
 
@@ -96,7 +96,7 @@ Ab 0.9.0 sucht die Integration im Heimnetz selbst nach Bambu-Lab- und Klipper-Dr
 - Die Suche läuft nur für das erste Spooly-Konto in Home Assistant.
 - Abschalten in den Optionen unter „Im Heimnetz gefundene Drucker anbieten“. Dann gibt es keine Suche und keine Karten.
 
-Mit den Betriebsdaten gehen auch Zahlen zur Suche raus (wie viele Drucker gefunden und wie viele davon neu waren) und wie oft das Nachlesen lokaler Drucke welches Ergebnis hatte. Keine Namen, Adressen oder Seriennummern.
+Hast du die Betriebsdaten eingeschaltet, gehen auch Zahlen zur Suche raus (wie viele Drucker gefunden und wie viele davon neu waren) und wie oft das Nachlesen lokaler Drucke welches Ergebnis hatte. Keine Namen, Adressen oder Seriennummern.
 
 ## Anmeldung
 
@@ -239,7 +239,7 @@ Access code and address stay in Home Assistant, Spooly never gets them. Spooly o
 
 The option "Read printers on the home network" is on by default from 0.8.0. A choice saved in the options stays as it is.
 
-The X1 Carbon is tested, all other Bambu models run as beta. For a beta model Home Assistant asks whether the next three prints may go to me as a recording (without address and access code, deleted after 30 days). Once an hour short operating data is sent (versions, per printer manufacturer, model, firmware, connection, errors and counters, plus which requests to Spooly fail, deleted after 90 days). Names, addresses and contents are never included. You can switch it off in the options under "Send operating data to Spooly".
+The X1 Carbon is tested, all other Bambu models run as beta. For a beta model Home Assistant asks whether the next three prints may go to me as a recording (without address and access code, deleted after 30 days). If you want, Home Assistant sends short operating data once an hour (versions, per printer manufacturer, model, firmware, connection, errors and counters, plus which requests to Spooly fail, deleted after 90 days). Names, addresses and contents are never included. This is off by default. You can switch it on during setup or later in the options under "Send operating data to Spooly". "Send diagnostics to Spooly" in the options sends it once, even when the switch is off.
 
 Limitations:
 
@@ -261,7 +261,7 @@ From 0.9.0 the integration looks for Bambu Lab and Klipper (Moonraker) printers 
 - Only the first Spooly account in Home Assistant searches.
 - Switch it off in the options under "Offer printers found on the home network". Then there is no search and no cards.
 
-The operating data also carries numbers about the search (how many printers were found and how many of them were new) and how often reading local prints ended with which result. No names, addresses or serial numbers.
+If you switched on operating data, it also carries numbers about the search (how many printers were found and how many of them were new) and how often reading local prints ended with which result. No names, addresses or serial numbers.
 
 ## Signing in
 

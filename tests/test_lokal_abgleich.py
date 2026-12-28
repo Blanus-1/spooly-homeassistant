@@ -303,20 +303,20 @@ async def test_options_flow(hass: HomeAssistant, aioclient_mock: AiohttpClientMo
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "settings"
     schema = {str(key): key.default() for key in result["data_schema"].schema}
-    assert schema == {CONF_LOCAL_BAMBU: False, CONF_DISCOVER_PRINTERS: True, CONF_OPERATING_DATA: True}
+    assert schema == {CONF_LOCAL_BAMBU: False, CONF_DISCOVER_PRINTERS: True, CONF_OPERATING_DATA: False}
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: False, CONF_OPERATING_DATA: False}
+        result["flow_id"], {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: False, CONF_OPERATING_DATA: True}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: False, CONF_OPERATING_DATA: False}
+    assert entry.options == {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: False, CONF_OPERATING_DATA: True}
 
 
-async def test_options_flow_default_is_on_without_saved_choice(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+async def test_options_flow_defaults_without_saved_choice(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     entry, _ = await setup(hass, aioclient_mock, option=None)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "settings"})
     schema = {str(key): key.default() for key in result["data_schema"].schema}
-    assert schema == {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: True, CONF_OPERATING_DATA: True}
+    assert schema == {CONF_LOCAL_BAMBU: True, CONF_DISCOVER_PRINTERS: True, CONF_OPERATING_DATA: False}
 
 
 async def test_options_stop_recording(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, leser) -> None:
@@ -348,13 +348,10 @@ async def test_options_send_diagnostics(hass: HomeAssistant, aioclient_mock: Aio
 
 
 async def test_options_send_diagnostics_fails(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, leser) -> None:
-    entry, fake = await setup_lan(
-        hass, aioclient_mock, subs=[printer_sub()], options={CONF_OPERATING_DATA: False}
-    )
+    entry, fake = await setup_lan(hass, aioclient_mock, subs=[printer_sub()], diagnostics_error=(500, "boom"))
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "send_diagnostics"})
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "diagnostics_failed"
-    assert fake.diagnostics_bodies == []
 
 
 async def test_options_entry_not_loaded(hass: HomeAssistant) -> None:

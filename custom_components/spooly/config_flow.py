@@ -117,7 +117,7 @@ class SpoolyOptionsFlow(OptionsFlow):
             {
                 vol.Required(CONF_LOCAL_BAMBU, default=options.get(CONF_LOCAL_BAMBU, True)): bool,
                 vol.Required(CONF_DISCOVER_PRINTERS, default=options.get(CONF_DISCOVER_PRINTERS, True)): bool,
-                vol.Required(CONF_OPERATING_DATA, default=options.get(CONF_OPERATING_DATA, True)): bool,
+                vol.Required(CONF_OPERATING_DATA, default=options.get(CONF_OPERATING_DATA, False)): bool,
             }
         )
         return self.async_show_form(step_id="settings", data_schema=schema)
@@ -155,6 +155,7 @@ class SpoolyConfigFlow(EntdeckungsSchritte, AbstractOAuth2FlowHandler, domain=DO
     def __init__(self) -> None:
         super().__init__()
         self._api_url = DEFAULT_URL
+        self._operating_data = False
 
     @property
     def logger(self) -> logging.Logger:
@@ -181,11 +182,17 @@ class SpoolyConfigFlow(EntdeckungsSchritte, AbstractOAuth2FlowHandler, domain=DO
             url = user_input.get(ADVANCED, {}).get(CONF_URL, DEFAULT_URL).strip()
             if url_allowed(url):
                 self._api_url = url
+                self._operating_data = user_input[CONF_OPERATING_DATA]
                 self.flow_impl = SpoolyImplementation(self.hass, origin(url))
                 return await self.async_step_auth()
             errors["base"] = "invalid_url"
 
-        schema = vol.Schema({vol.Required(ADVANCED, default={}): advanced_section()})
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_OPERATING_DATA, default=False): bool,
+                vol.Required(ADVANCED, default={}): advanced_section(),
+            }
+        )
         return self.async_show_form(
             step_id="oauth",
             data_schema=self.add_suggested_values_to_schema(schema, user_input),
@@ -211,7 +218,11 @@ class SpoolyConfigFlow(EntdeckungsSchritte, AbstractOAuth2FlowHandler, domain=DO
             coordinator = getattr(other, "runtime_data", None)
             if coordinator is not None and coordinator.data and coordinator.data.me.get("account_id") == account_id:
                 return self.async_abort(reason="already_configured")
-        return self.async_create_entry(title=self.flow_impl.name, data={**data, CONF_URL: self._api_url})
+        return self.async_create_entry(
+            title=self.flow_impl.name,
+            data={**data, CONF_URL: self._api_url},
+            options={CONF_OPERATING_DATA: self._operating_data},
+        )
 
     # ── Schlüssel ──
     async def async_step_key(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -230,11 +241,13 @@ class SpoolyConfigFlow(EntdeckungsSchritte, AbstractOAuth2FlowHandler, domain=DO
                     return self.async_create_entry(
                         title="Spooly",
                         data={CONF_API_KEY: api_key, CONF_URL: url},
+                        options={CONF_OPERATING_DATA: user_input[CONF_OPERATING_DATA]},
                     )
 
         schema = vol.Schema(
             {
                 vol.Required(CONF_API_KEY): KEY_SELECTOR,
+                vol.Required(CONF_OPERATING_DATA, default=False): bool,
                 vol.Required(ADVANCED, default={}): advanced_section(),
             }
         )

@@ -21,6 +21,12 @@
               "url": "API address"
             }
           }
+        },
+        "data": {
+          "operating_data": "Send operating data to Spooly"
+        },
+        "data_description": {
+          "operating_data": "Optional. Once an hour: versions of Home Assistant and the integration, per printer manufacturer, model, firmware, connection, error codes and counters, plus failed requests to Spooly and numbers about the printer search and reading print files. Never names, addresses, access codes or file names. Spooly deletes them after 90 days. You can change this later in the options."
         }
       },
       "key": {
@@ -36,10 +42,12 @@
           }
         },
         "data": {
-          "api_key": "API key"
+          "api_key": "API key",
+          "operating_data": "Send operating data to Spooly"
         },
         "data_description": {
-          "api_key": "Starts with spk_"
+          "api_key": "Starts with spk_",
+          "operating_data": "Optional. Once an hour: versions of Home Assistant and the integration, per printer manufacturer, model, firmware, connection, error codes and counters, plus failed requests to Spooly and numbers about the printer search and reading print files. Never names, addresses, access codes or file names. Spooly deletes them after 90 days. You can change this later in the options."
         }
       },
       "reauth_oauth": {
@@ -428,7 +436,7 @@
         },
         "data_description": {
           "discover_printers": "Home Assistant listens for Bambu and Klipper printers on your home network and offers them under Discovered. Nothing is sent to Spooly and nothing is set up until you confirm.",
-          "operating_data": "Versions, manufacturer, model, firmware, whether connected, error codes and counters, plus which requests to Spooly fail (request, error code, count). Never names, address, access code or file names. Spooly deletes them after 90 days."
+          "operating_data": "Optional. Once an hour: versions of Home Assistant and the integration, per printer manufacturer, model, firmware, connection, error codes and counters, plus failed requests to Spooly and numbers about the printer search and reading print files. Never names, addresses, access codes or file names. Spooly deletes them after 90 days."
         }
       }
     },
