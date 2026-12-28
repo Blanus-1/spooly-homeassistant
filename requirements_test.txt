@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component
+# ab 10 fehlt recover_adapter, das die Bluetooth-Attrappe des Testpakets ersetzt
+habluetooth<10
